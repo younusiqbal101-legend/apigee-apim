@@ -1,0 +1,12 @@
+{
+  "appName": "order-management-dev-app",
+  "kind": "DEVELOPER",
+  "owner": "developer@example.com",
+  "consumerName": "Diya Developer",
+  "apiProducts": [
+    "order-management-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}

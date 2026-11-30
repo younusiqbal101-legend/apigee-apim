@@ -1,0 +1,81 @@
+{
+  "name": "order-management-v1-product",
+  "displayName": "Order Management API v1",
+  "description": "Order Management API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
+          {
+            "resource": "/orders",
+            "methods": [
+              "GET"
+            ]
+          },
+          {
+            "resource": "/order-milestones",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          },
+          {
+            "resource": "/orders/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          },
+          {
+            "resource": "/order-lines/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          },
+          {
+            "resource": "/orders/*/cancellation",
+            "methods": [
+              "POST"
+            ]
+          },
+          {
+            "resource": "/orders/*/confirmation",
+            "methods": [
+              "POST"
+            ]
+          },
+          {
+            "resource": "/order-milestones/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

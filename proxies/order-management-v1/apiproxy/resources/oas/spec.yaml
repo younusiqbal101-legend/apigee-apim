@@ -1,0 +1,932 @@
+info:
+  title: Order Management API
+  contact:
+    name: Younus Iqbal
+    email: younusiqbal.tech101@gmail.com
+  version: 1.0.0
+  description: API for order lines, order milestones, orders provided by the
+    "Order Management" integration point.
+  x-api-metadata:
+    domain: order
+    apiName: order-management
+    ownerTeam: order-fulfillment-team
+    consumerType: INTERNAL
+    dataClassification: INTERNAL
+tags:
+  - name: order-lines
+    description: "lineNumber (integer, read-only): position number within the order"
+  - name: order-milestones
+    description: "milestoneStatus (enum, read-only): one of NEW, CONFIRMED, IN_FULFILMENT,"
+  - name: orders
+    description: Operations on orders
+paths:
+  /orders:
+    get:
+      tags:
+        - orders
+      summary: List orders
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderList"
+              example:
+                items:
+                  - name: Sample order
+                    status: sample-status
+                    orderId: ORD-1001
+                    createdAt: 2026-01-15T10:00:00Z
+                    updatedAt: 2026-01-15T10:00:00Z
+                    description: sample-description
+                total: 1
+          description: Page of orders
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: status
+          schema:
+            type: string
+            maxLength: 255
+          required: false
+          description: Filter by status.
+      description: |-
+        Supports: "As a partner, I want to view all my orders by status so"
+
+        Source requirements: US-202
+      operationId: listOrders
+      x-source-refs:
+        - US-202
+  /order-milestones:
+    get:
+      tags:
+        - order-milestones
+      summary: List order milestones
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderMilestoneList"
+              example:
+                items:
+                  - name: Sample ordermilestone
+                    status: sample-status
+                    createdAt: 2026-01-15T10:00:00Z
+                    updatedAt: 2026-01-15T10:00:00Z
+                    description: sample-description
+                    orderMilestoneId: ORD-1001
+                total: 1
+          description: Page of order milestones
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Returns a paginated list of order milestones.
+      operationId: listOrderMilestones
+    post:
+      tags:
+        - order-milestones
+      summary: Create an order milestone
+      security:
+        - apiKeyHeader: []
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderMilestone"
+              example:
+                name: Sample ordermilestone
+                status: sample-status
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+                orderMilestoneId: ORD-1001
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created order milestone
+          description: OrderMilestone created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Creates an order milestone and returns it with its generated identifier.
+      operationId: createOrderMilestone
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderMilestoneCreate"
+            example:
+              name: Sample ordermilestone
+              description: sample-description
+        required: true
+  /orders/{orderId}:
+    get:
+      tags:
+        - orders
+      summary: Get an order
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              example:
+                name: Sample order
+                status: sample-status
+                orderId: ORD-1001
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+          description: Order
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: >-
+        Supports: "As a partner, I want to view an order so that I can see its
+        current"
+
+
+        Source requirements: US-201
+      operationId: getOrder
+      x-source-refs:
+        - US-201
+    patch:
+      tags:
+        - orders
+      summary: Update an order
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              example:
+                name: Sample order
+                status: sample-status
+                orderId: ORD-1001
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+          description: Updated order
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: >-
+        Supports: "As a partner, I want to update an order before it is
+        confirmed so"
+
+
+        Source requirements: US-301
+      operationId: updateOrder
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/OrderUpdate"
+            example:
+              name: Sample order
+              description: sample-description
+        required: true
+      x-source-refs:
+        - US-301
+    parameters:
+      - in: path
+        name: orderId
+        schema:
+          type: string
+          maxLength: 64
+        required: true
+        description: Order identifier.
+  /order-lines/{orderLineId}:
+    get:
+      tags:
+        - order-lines
+      summary: Get an order line
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderLine"
+              example:
+                name: Sample orderline
+                status: sample-status
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+                orderLineId: ORD-1001
+          description: OrderLine
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns an order line by its identifier.
+      operationId: getOrderLine
+    patch:
+      tags:
+        - order-lines
+      summary: Update an order line
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderLine"
+              example:
+                name: Sample orderline
+                status: sample-status
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+                orderLineId: ORD-1001
+          description: Updated order line
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: |-
+        Supports: "As a partner, I want to update an order line"
+
+        Source requirements: US-302
+      operationId: updateOrderLine
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/OrderLineUpdate"
+            example:
+              name: Sample orderline
+              description: sample-description
+        required: true
+      x-source-refs:
+        - US-302
+    parameters:
+      - in: path
+        name: orderLineId
+        schema:
+          type: string
+          maxLength: 64
+        required: true
+        description: OrderLine identifier.
+  /orders/{orderId}/cancellation:
+    post:
+      tags:
+        - orders
+      summary: Cancel an order
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              example:
+                name: Sample order
+                status: sample-status
+                orderId: ORD-1001
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+          description: Order after cancel
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: |-
+        Supports: "As a partner, I want to cancel an order so that I"
+
+        Source requirements: US-303
+      operationId: cancelOrder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCancellationRequest"
+            example:
+              reason: Requested by customer
+        required: true
+      x-source-refs:
+        - US-303
+    parameters:
+      - in: path
+        name: orderId
+        schema:
+          type: string
+          maxLength: 64
+        required: true
+        description: Order identifier.
+  /orders/{orderId}/confirmation:
+    post:
+      tags:
+        - orders
+      summary: Confirm an order
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              example:
+                name: Sample order
+                status: sample-status
+                orderId: ORD-1001
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+          description: Order after confirm
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: |-
+        Supports: "As an order desk agent, I want to confirm an order"
+
+        Source requirements: US-304
+      operationId: confirmOrder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderConfirmationRequest"
+            example:
+              reason: Requested by customer
+        required: true
+      x-source-refs:
+        - US-304
+    parameters:
+      - in: path
+        name: orderId
+        schema:
+          type: string
+          maxLength: 64
+        required: true
+        description: Order identifier.
+  /order-milestones/{orderMilestoneId}:
+    get:
+      tags:
+        - order-milestones
+      summary: Get an order milestone
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderMilestone"
+              example:
+                name: Sample ordermilestone
+                status: sample-status
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+                orderMilestoneId: ORD-1001
+          description: OrderMilestone
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns an order milestone by its identifier.
+      operationId: getOrderMilestone
+    patch:
+      tags:
+        - order-milestones
+      summary: Update an order milestone
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderMilestone"
+              example:
+                name: Sample ordermilestone
+                status: sample-status
+                createdAt: 2026-01-15T10:00:00Z
+                updatedAt: 2026-01-15T10:00:00Z
+                description: sample-description
+                orderMilestoneId: ORD-1001
+          description: Updated order milestone
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Partially updates an order milestone; only the supplied fields change.
+      operationId: updateOrderMilestone
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/OrderMilestoneUpdate"
+            example:
+              name: Sample ordermilestone
+              description: sample-description
+        required: true
+    parameters:
+      - in: path
+        name: orderMilestoneId
+        schema:
+          type: string
+          maxLength: 64
+        required: true
+        description: OrderMilestone identifier.
+openapi: 3.0.3
+servers:
+  - url: https://api.techmaravly.com/order-management/v1
+    description: API gateway (Apigee X)
+security:
+  - apiKeyHeader: []
+x-backend:
+  host: sap-orders.internal.company.com
+  name: order-management-backend
+  port: 443
+  basePath: /sap/opu/odata/sap/API_SALES_ORDER_SRV
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+    Order:
+      type: object
+      required:
+        - orderId
+        - name
+        - createdAt
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order
+        status:
+          type: string
+          readOnly: true
+          maxLength: 255
+        orderId:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: Order identifier
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          maxLength: 1000
+      description: Order resource
+    OrderLine:
+      type: object
+      required:
+        - orderLineId
+        - name
+        - createdAt
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order line
+        status:
+          type: string
+          readOnly: true
+          maxLength: 255
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          maxLength: 1000
+        orderLineId:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: OrderLine identifier
+      description: "lineNumber (integer, read-only): position number within the order"
+    OrderList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    OrderCreate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order
+        description:
+          type: string
+          maxLength: 1000
+    OrderUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order
+        description:
+          type: string
+          maxLength: 1000
+      description: Fields that can be changed. Only supplied fields are updated.
+    OrderLineList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLine"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    OrderMilestone:
+      type: object
+      required:
+        - orderMilestoneId
+        - name
+        - createdAt
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order milestone
+        status:
+          type: string
+          readOnly: true
+          maxLength: 255
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          maxLength: 1000
+        orderMilestoneId:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: OrderMilestone identifier
+      description: "milestoneStatus (enum, read-only): one of NEW, CONFIRMED,
+        IN_FULFILMENT,"
+    OrderLineCreate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order line
+        description:
+          type: string
+          maxLength: 1000
+    OrderLineUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order line
+        description:
+          type: string
+          maxLength: 1000
+      description: Fields that can be changed. Only supplied fields are updated.
+    OrderMilestoneList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderMilestone"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    OrderMilestoneCreate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order milestone
+        description:
+          type: string
+          maxLength: 1000
+    OrderMilestoneUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Name of the order milestone
+        description:
+          type: string
+          maxLength: 1000
+      description: Fields that can be changed. Only supplied fields are updated.
+    OrderCancellationRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      description: Input for cancel order.
+    OrderConfirmationRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      description: Input for confirm order.
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Conflict with the current state of the resource
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not allowed (scope, permission or certificate)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Missing or invalid credentials
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Business rule violation
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      description: Number of items to skip.
+    idempotencyKey:
+      in: header
+      name: Idempotency-Key
+      schema:
+        type: string
+        maxLength: 64
+      required: false
+      description: Unique key so that a retried request is not processed twice.
+  securitySchemes:
+    apiKeyHeader:
+      in: header
+      name: x-api-key
+      type: apiKey
+      description: API key issued through the developer portal.
+x-generation:
+  jobId: 42d751c7-d160-4693-983c-5af8e7d0a88c
+  analyzer: heuristic
+  sourceRefs:
+    - US-302
+    - US-201
+    - US-202
+    - US-301
+    - US-303
+    - US-304
+  generatedAt: 2026-11-26T12:49:29.256Z
+  generatedBy: api-developer-portal/yaml-generator
+  sourceDocuments:
+    - 03-solution-design.md.pdf
+    - 02-user-stories.md.pdf
+    - 01-business-requirements.md.pdf
+  integrationPoint: Order Management

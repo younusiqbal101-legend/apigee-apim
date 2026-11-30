@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Order Management API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>SA-SpikeArrest</Name></Step>
+      <Step><Name>VA-VerifyAPIKey</Name></Step>
+      <Step><Name>Q-Quota</Name></Step>
+      <Step><Name>RF-PayloadTooLarge</Name><Condition>request.header.Content-Length &gt; 524288</Condition></Step>
+      <Step><Name>JTP-JSONThreatProtection</Name><Condition>request.header.Content-Type ~~ &quot;application/json.*&quot;</Condition></Step>
+      <Step><Name>OAS-ValidateRequest</Name></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="cancelOrder">
+      <Description>POST /orders/{orderId}/cancellation</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders/*/cancellation") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="confirmOrder">
+      <Description>POST /orders/{orderId}/confirmation</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders/*/confirmation") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="getOrder">
+      <Description>GET /orders/{orderId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="updateOrder">
+      <Description>PATCH /orders/{orderId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders/*") and (request.verb = "PATCH")</Condition>
+    </Flow>
+    <Flow name="getOrderLine">
+      <Description>GET /order-lines/{orderLineId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-lines/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="updateOrderLine">
+      <Description>PATCH /order-lines/{orderLineId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-lines/*") and (request.verb = "PATCH")</Condition>
+    </Flow>
+    <Flow name="getOrderMilestone">
+      <Description>GET /order-milestones/{orderMilestoneId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-milestones/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="updateOrderMilestone">
+      <Description>PATCH /order-milestones/{orderMilestoneId}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-milestones/*") and (request.verb = "PATCH")</Condition>
+    </Flow>
+    <Flow name="listOrders">
+      <Description>GET /orders</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="listOrderMilestones">
+      <Description>GET /order-milestones</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-milestones") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="createOrderMilestone">
+      <Description>POST /order-milestones</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/order-milestones") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/order-management/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>
