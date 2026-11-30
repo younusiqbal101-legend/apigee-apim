@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-sf-payment-processing-Placeholder">
+  <!-- TODO: implement shared flow logic. Generated scaffold – replace with real policies. -->
+  <AssignVariable><Name>sharedflow.sf-payment-processing.executed</Name><Value>true</Value></AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

@@ -1,0 +1,65 @@
+{
+  "name": "payment-v1-product",
+  "displayName": "Payment API v1",
+  "description": "Payment API",
+  "approvalType": "auto",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "payments.read",
+    "payments.write",
+    "payment-methods.read",
+    "payment-methods.write",
+    "refunds.read",
+    "refunds.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "PARTNER"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "payment-v1",
+        "operations": [
+          {
+            "resource": "/payments",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "500",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "payment-v1",
+        "operations": [
+          {
+            "resource": "/payment-methods",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "500",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

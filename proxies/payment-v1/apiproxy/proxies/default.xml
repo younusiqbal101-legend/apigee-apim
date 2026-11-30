@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Payment API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>RF-mTLS-Required</Name><Condition>request.header.X-Client-Cert-Present != &quot;true&quot;</Condition></Step>
+      <Step><Name>SA-SpikeArrest</Name></Step>
+      <Step><Name>OA-VerifyAccessToken</Name></Step>
+      <Step><Name>FC-sf-mtls-cert-binding-v1</Name></Step>
+      <Step><Name>Q-Quota</Name></Step>
+      <Step><Name>RF-PayloadTooLarge</Name><Condition>request.header.Content-Length &gt; 524288</Condition></Step>
+      <Step><Name>JTP-JSONThreatProtection</Name><Condition>request.header.Content-Type ~~ &quot;application/json.*&quot;</Condition></Step>
+      <Step><Name>OAS-ValidateRequest</Name></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="listPayments">
+      <Description>GET /payments</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/payments") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="createPayment">
+      <Description>POST /payments</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/payments") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="listPaymentMethods">
+      <Description>GET /payment-methods</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/payment-methods") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/payment/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

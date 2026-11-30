@@ -1,0 +1,13 @@
+{
+  "appName": "googlepay",
+  "kind": "DEVELOPER",
+  "owner": "ameen@gmail.com",
+  "consumerName": "Gpay",
+  "apiProducts": [
+    "payment-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "PARTNER",
+    "certFingerprint": "A7:EA:8A:56:41:FF:BF:13:14:13:74:31:68:EB:BF:23:A6:C2:6D:BE:4E:85:5A:88:0C:22:79:77:F3:31:C0:DA"
+  }
+}

@@ -1,0 +1,1055 @@
+info:
+  title: Payment API
+  contact:
+    name: Payments API Team
+    email: payments-api@company.com
+  version: 1.0.0
+  description: "Initiate and track payments, refund captured payments and manage
+    tokenised payment methods for partner merchants. Card data is never
+    exchanged in clear text: payment methods are referenced by a token issued by
+    the PCI-compliant vault."
+  x-api-metadata:
+    domain: payments
+    apiName: payment
+    ownerTeam: payments
+    consumerType: PARTNER
+    dataClassification: RESTRICTED
+tags:
+  - name: payments
+    description: Payment initiation and status
+  - name: refunds
+    description: Refunds of captured payments
+  - name: payment-methods
+    description: Tokenised payment methods of a customer
+paths:
+  /payments:
+    get:
+      tags:
+        - payments
+      summary: List payments
+      security:
+        - oauth2:
+            - payments.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentList"
+              example:
+                items:
+                  - amount:
+                      value: "1499.00"
+                      currency: INR
+                    status: CAPTURED
+                    createdAt: 2026-11-30T09:15:00Z
+                    paymentId: PAY-100045
+                    paymentMethodId: PM-7781
+                    merchantReference: ORD-2026-0042
+                total: 1
+          description: Page of payments
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/PaymentStatus"
+          required: false
+          description: Filter by payment status.
+        - in: query
+          name: createdFrom
+          schema:
+            type: string
+            format: date-time
+          required: false
+          description: Only payments created on or after this date-time.
+        - in: query
+          name: createdTo
+          schema:
+            type: string
+            format: date-time
+          required: false
+          description: Only payments created before this date-time.
+      description: Returns a paginated list of payments of the calling merchant,
+        optionally filtered by status and date range.
+      operationId: listPayments
+    post:
+      tags:
+        - payments
+      summary: Create a payment
+      security:
+        - oauth2:
+            - payments.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+              example:
+                amount:
+                  value: "1499.00"
+                  currency: INR
+                status: AUTHORISED
+                createdAt: 2026-11-30T10:00:00Z
+                paymentId: PAY-100046
+                updatedAt: 2026-11-30T10:00:00Z
+                captureMode: AUTOMATIC
+                capturedAmount:
+                  value: "0.00"
+                  currency: INR
+                refundedAmount:
+                  value: "0.00"
+                  currency: INR
+                paymentMethodId: PM-7781
+                merchantReference: ORD-2026-0042
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created payment
+          description: Payment created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Initiates a payment with a tokenised payment method. Retries with
+        the same Idempotency-Key return the original payment instead of charging
+        twice.
+      operationId: createPayment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentCreate"
+            example:
+              amount:
+                value: "1499.00"
+                currency: INR
+              captureMode: AUTOMATIC
+              description: Order ORD-2026-0042
+              paymentMethodId: PM-7781
+              merchantReference: ORD-2026-0042
+        required: true
+  /payment-methods:
+    get:
+      tags:
+        - payment-methods
+      summary: List payment methods
+      security:
+        - oauth2:
+            - payment-methods.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethodList"
+              example:
+                items:
+                  - type: CARD
+                    last4: "4417"
+                    status: ACTIVE
+                    cardBrand: VISA
+                    createdAt: 2026-10-02T08:00:00Z
+                    expiryYear: 2029
+                    displayName: Visa ending 4417
+                    expiryMonth: 8
+                    paymentMethodId: PM-7781
+                    customerReference: CUST-3321
+                total: 1
+          description: Page of payment methods
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: customerReference
+          schema:
+            type: string
+            maxLength: 64
+          required: true
+          description: Merchant's customer identifier.
+      description: Returns the tokenised payment methods stored for a customer of the
+        merchant.
+      operationId: listPaymentMethods
+    post:
+      tags:
+        - payment-methods
+      summary: Register a payment method
+      security:
+        - oauth2:
+            - payment-methods.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethod"
+              example:
+                type: CARD
+                last4: "0021"
+                status: ACTIVE
+                cardBrand: MASTERCARD
+                createdAt: 2026-11-30T11:00:00Z
+                expiryYear: 2030
+                displayName: Mastercard ending 0021
+                expiryMonth: 3
+                paymentMethodId: PM-7782
+                customerReference: CUST-3321
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the registered payment method
+          description: Payment method registered
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Registers a payment method using the vault token returned by the
+        PCI-compliant capture component. Raw card numbers and security codes are
+        never accepted by this API.
+      operationId: createPaymentMethod
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethodCreate"
+            example:
+              type: CARD
+              vaultReference: vlt_9f2c1e7a44b0
+              customerReference: CUST-3321
+        required: true
+  /payments/{paymentId}:
+    get:
+      tags:
+        - payments
+      summary: Get a payment
+      security:
+        - oauth2:
+            - payments.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+              example:
+                amount:
+                  value: "1499.00"
+                  currency: INR
+                status: CAPTURED
+                createdAt: 2026-11-30T09:15:00Z
+                paymentId: PAY-100045
+                updatedAt: 2026-11-30T09:15:05Z
+                captureMode: AUTOMATIC
+                capturedAmount:
+                  value: "1499.00"
+                  currency: INR
+                refundedAmount:
+                  value: "0.00"
+                  currency: INR
+                paymentMethodId: PM-7781
+                merchantReference: ORD-2026-0042
+          description: Payment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a payment with its current status and captured / refunded
+        amounts.
+      operationId: getPayment
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+  /payments/{paymentId}/refunds:
+    get:
+      tags:
+        - refunds
+      summary: List refunds of a payment
+      security:
+        - oauth2:
+            - refunds.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundList"
+              example:
+                items:
+                  - amount:
+                      value: "499.00"
+                      currency: INR
+                    reason: PARTIAL_RETURN
+                    status: SUCCEEDED
+                    refundId: RFD-5001
+                    createdAt: 2026-11-30T12:00:00Z
+                    paymentId: PAY-100045
+                total: 1
+          description: Page of refunds
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Returns all refunds issued for a payment.
+      operationId: listRefunds
+    post:
+      tags:
+        - refunds
+      summary: Refund a payment
+      security:
+        - oauth2:
+            - refunds.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+              example:
+                amount:
+                  value: "499.00"
+                  currency: INR
+                reason: PARTIAL_RETURN
+                status: PENDING
+                refundId: RFD-5001
+                createdAt: 2026-11-30T12:00:00Z
+                paymentId: PAY-100045
+                merchantReference: RET-2026-0007
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created refund
+          description: Refund created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Creates a full or partial refund of a captured payment. The total
+        refunded amount cannot exceed the captured amount (422).
+      operationId: createRefund
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundCreate"
+            example:
+              amount:
+                value: "499.00"
+                currency: INR
+              reason: PARTIAL_RETURN
+              merchantReference: RET-2026-0007
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+  /payment-methods/{paymentMethodId}:
+    get:
+      tags:
+        - payment-methods
+      summary: Get a payment method
+      security:
+        - oauth2:
+            - payment-methods.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethod"
+              example:
+                type: CARD
+                last4: "4417"
+                status: ACTIVE
+                cardBrand: VISA
+                createdAt: 2026-10-02T08:00:00Z
+                expiryYear: 2029
+                displayName: Visa ending 4417
+                expiryMonth: 8
+                paymentMethodId: PM-7781
+                customerReference: CUST-3321
+          description: Payment method
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a tokenised payment method (masked details only).
+      operationId: getPaymentMethod
+    delete:
+      tags:
+        - payment-methods
+      summary: Remove a payment method
+      security:
+        - oauth2:
+            - payment-methods.write
+      responses:
+        "204":
+          description: Payment method removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Removes a stored payment method and deletes its token from the vault.
+      operationId: deletePaymentMethod
+    parameters:
+      - in: path
+        name: paymentMethodId
+        schema:
+          type: string
+          example: PM-7781
+          maxLength: 32
+        required: true
+        description: Payment method identifier.
+  /payments/{paymentId}/cancellation:
+    post:
+      tags:
+        - payments
+      summary: Cancel a payment
+      security:
+        - oauth2:
+            - payments.write
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+              example:
+                amount:
+                  value: "1499.00"
+                  currency: INR
+                status: CANCELLED
+                createdAt: 2026-11-30T10:00:00Z
+                paymentId: PAY-100046
+                updatedAt: 2026-11-30T10:05:00Z
+                captureMode: MANUAL
+                capturedAmount:
+                  value: "0.00"
+                  currency: INR
+                refundedAmount:
+                  value: "0.00"
+                  currency: INR
+                paymentMethodId: PM-7781
+                merchantReference: ORD-2026-0042
+          description: Cancelled payment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Cancels (voids) an authorised payment that has not been captured yet.
+      operationId: cancelPayment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentCancellation"
+            example:
+              reason: CUSTOMER_REQUEST
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+  /payments/{paymentId}/refunds/{refundId}:
+    get:
+      tags:
+        - refunds
+      summary: Get a refund
+      security:
+        - oauth2:
+            - refunds.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+              example:
+                amount:
+                  value: "499.00"
+                  currency: INR
+                reason: PARTIAL_RETURN
+                status: SUCCEEDED
+                refundId: RFD-5001
+                createdAt: 2026-11-30T12:00:00Z
+                paymentId: PAY-100045
+                completedAt: 2026-11-30T12:00:40Z
+                merchantReference: RET-2026-0007
+          description: Refund
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a single refund with its current status.
+      operationId: getRefund
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+      - in: path
+        name: refundId
+        schema:
+          type: string
+          example: RFD-5001
+          maxLength: 32
+        required: true
+        description: Refund identifier.
+openapi: 3.0.3
+servers:
+  - url: https://api.company.com/payment/v1
+    description: API gateway (Apigee X)
+security:
+  - oauth2:
+      - payments.read
+x-backend:
+  host: payments-core.internal.company.com
+  name: payment-backend
+  port: 443
+  basePath: /core/payments
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+    Money:
+      type: object
+      required:
+        - value
+        - currency
+      properties:
+        value:
+          type: string
+          example: "1499.00"
+          pattern: ^\d{1,12}(\.\d{1,2})?$
+          maxLength: 15
+        currency:
+          type: string
+          example: INR
+          maxLength: 3
+          minLength: 3
+          description: ISO 4217 currency code
+      description: Monetary amount; value is a decimal string to avoid floating point
+        errors.
+    Refund:
+      type: object
+      required:
+        - refundId
+        - paymentId
+        - status
+        - amount
+        - createdAt
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        reason:
+          enum:
+            - FULL_RETURN
+            - PARTIAL_RETURN
+            - GOODWILL
+            - DUPLICATE_PAYMENT
+            - OTHER
+          type: string
+        status:
+          $ref: "#/components/schemas/RefundStatus"
+        refundId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        paymentId:
+          type: string
+          maxLength: 32
+        completedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        merchantReference:
+          type: string
+          maxLength: 64
+    Payment:
+      type: object
+      required:
+        - paymentId
+        - merchantReference
+        - status
+        - amount
+        - createdAt
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        paymentId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        captureMode:
+          $ref: "#/components/schemas/CaptureMode"
+        description:
+          type: string
+          maxLength: 255
+        failureCode:
+          type: string
+          maxLength: 64
+          description: Present when status is FAILED
+        capturedAmount:
+          $ref: "#/components/schemas/Money"
+        refundedAmount:
+          $ref: "#/components/schemas/Money"
+        paymentMethodId:
+          type: string
+          maxLength: 32
+        merchantReference:
+          type: string
+          maxLength: 64
+    RefundList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Refund"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    CaptureMode:
+      enum:
+        - AUTOMATIC
+        - MANUAL
+      type: string
+    PaymentList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    RefundCreate:
+      type: object
+      required:
+        - amount
+        - reason
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        reason:
+          enum:
+            - FULL_RETURN
+            - PARTIAL_RETURN
+            - GOODWILL
+            - DUPLICATE_PAYMENT
+            - OTHER
+          type: string
+        merchantReference:
+          type: string
+          maxLength: 64
+    RefundStatus:
+      enum:
+        - PENDING
+        - SUCCEEDED
+        - FAILED
+      type: string
+    PaymentCreate:
+      type: object
+      required:
+        - merchantReference
+        - amount
+        - paymentMethodId
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        captureMode:
+          $ref: "#/components/schemas/CaptureMode"
+        description:
+          type: string
+          maxLength: 255
+        paymentMethodId:
+          type: string
+          maxLength: 32
+        merchantReference:
+          type: string
+          maxLength: 64
+          description: Merchant's order or invoice reference
+    PaymentMethod:
+      type: object
+      required:
+        - paymentMethodId
+        - customerReference
+        - type
+        - status
+        - createdAt
+      properties:
+        type:
+          $ref: "#/components/schemas/PaymentMethodType"
+        last4:
+          type: string
+          pattern: ^\d{4}$
+          maxLength: 4
+        status:
+          enum:
+            - ACTIVE
+            - EXPIRED
+            - REMOVED
+          type: string
+        cardBrand:
+          enum:
+            - VISA
+            - MASTERCARD
+            - RUPAY
+            - AMEX
+            - OTHER
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        expiryYear:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        displayName:
+          type: string
+          maxLength: 64
+          description: Masked label, for example "Visa ending 4417"
+        expiryMonth:
+          type: integer
+          maximum: 12
+          minimum: 1
+        paymentMethodId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        customerReference:
+          type: string
+          maxLength: 64
+    PaymentStatus:
+      enum:
+        - AUTHORISED
+        - CAPTURED
+        - PARTIALLY_REFUNDED
+        - REFUNDED
+        - CANCELLED
+        - FAILED
+      type: string
+    PaymentMethodList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentMethod"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    PaymentMethodType:
+      enum:
+        - CARD
+        - UPI
+        - NET_BANKING
+        - WALLET
+      type: string
+    PaymentCancellation:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          enum:
+            - CUSTOMER_REQUEST
+            - DUPLICATE
+            - FRAUD_SUSPECTED
+            - OTHER
+          type: string
+        comment:
+          type: string
+          maxLength: 500
+    PaymentMethodCreate:
+      type: object
+      required:
+        - customerReference
+        - type
+        - vaultReference
+      properties:
+        type:
+          $ref: "#/components/schemas/PaymentMethodType"
+        vaultReference:
+          type: string
+          maxLength: 128
+          description: Reference issued by the PCI vault – never a card number
+        customerReference:
+          type: string
+          maxLength: 64
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Conflict (state does not allow the operation, or Idempotency-Key
+        reused with a different payload)
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not allowed (scope, client certificate or merchant)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Missing or invalid access token
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Business rule violation (e.g. refund exceeds captured amount,
+        payment method expired)
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      description: Number of items to skip.
+    paymentId:
+      in: path
+      name: paymentId
+      schema:
+        type: string
+        example: PAY-100045
+        maxLength: 32
+      required: true
+      description: Payment identifier.
+    idempotencyKey:
+      in: header
+      name: Idempotency-Key
+      schema:
+        type: string
+        maxLength: 64
+      required: true
+      description: Unique key per request; retries with the same key return the
+        original result and never charge twice.
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            refunds.read: Read refunds
+            payments.read: Read payments
+            refunds.write: Create refunds
+            payments.write: Create and cancel payments
+            payment-methods.read: Read payment methods
+            payment-methods.write: Register and remove payment methods
+          tokenUrl: https://api.company.com/oauth/v1/token
+      description: OAuth 2.0 client credentials over mutual TLS. Access tokens are
+        bound to the client certificate.
+x-mtls-required: true
