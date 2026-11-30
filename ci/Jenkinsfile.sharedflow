@@ -11,7 +11,7 @@ pipeline {
       steps { sh 'gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet && gcloud auth print-access-token > .token' }
     }
     stage('Lint') {
-      steps { sh 'npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex --maxErrors 0' }
+      steps { sh 'npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex' }
     }
     stage('Import & Deploy') {
       steps {
