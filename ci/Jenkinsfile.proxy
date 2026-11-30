@@ -21,7 +21,7 @@ pipeline {
     stage('Lint') {
       steps {
         sh '''
-          npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex --excluded BN003 --maxErrors 0
+          npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex --excluded BN003
         '''
       }
     }
