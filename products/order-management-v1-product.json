@@ -28,40 +28,100 @@
             "methods": [
               "GET"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/order-milestones",
             "methods": [
               "GET",
               "POST"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/orders/*",
             "methods": [
               "GET",
               "PATCH"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/order-lines/*",
             "methods": [
               "GET",
               "PATCH"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/orders/*/cancellation",
             "methods": [
               "POST"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/orders/*/confirmation",
             "methods": [
               "POST"
             ]
-          },
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "order-management-v1",
+        "operations": [
           {
             "resource": "/order-milestones/*",
             "methods": [
