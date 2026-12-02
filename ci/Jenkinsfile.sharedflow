@@ -16,17 +16,19 @@ pipeline {
     stage('Import & Deploy') {
       steps {
         sh '''
+          set +x   # never print the access token in the build log
           rm -f sf.zip
           (cd "$(dirname "$ARTIFACT_PATH")" && zip -qr "$WORKSPACE/sf.zip" sharedflowbundle)
           REV=$(curl -sfS -X POST -H "Authorization: Bearer $(cat .token)" -F "file=@sf.zip" \
             "$APIGEE_API/organizations/$APIGEE_ORG/sharedflows?name=$ARTIFACT_NAME&action=import" | jq -r .revision)
           SA_PARAM=""
           [ -n "${PROXY_SERVICE_ACCOUNT:-}" ] && SA_PARAM="&serviceAccount=$PROXY_SERVICE_ACCOUNT"
-          curl -sfS -X POST -H "Authorization: Bearer $(cat .token)" \
+          curl -sfS -X POST -d "" -H "Authorization: Bearer $(cat .token)" \
             "$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV/sharedflows/$ARTIFACT_NAME/revisions/$REV/deployments?override=true$SA_PARAM"
           for i in $(seq 1 60); do
             STATE=$(curl -sfS -H "Authorization: Bearer $(cat .token)" \
               "$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV/sharedflows/$ARTIFACT_NAME/revisions/$REV/deployments" | jq -r .state)
+            echo "deployment state: $STATE"
             [ "$STATE" = "READY" ] && exit 0
             [ "$STATE" = "ERROR" ] && exit 1
             sleep 10
