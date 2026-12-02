@@ -11,6 +11,7 @@ pipeline {
     stage('Apply target server') {
       steps {
         sh '''
+          set +x   # never print the access token in the build log
           gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
           TOKEN=$(gcloud auth print-access-token)
           BASE="$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV/targetservers"
