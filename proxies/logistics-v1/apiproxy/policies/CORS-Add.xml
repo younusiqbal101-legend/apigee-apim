@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<CORS continueOnError="false" enabled="true" name="CORS-Add">
+  <AllowOrigins>www.google.com</AllowOrigins>
+  <AllowMethods></AllowMethods>
+  <AllowHeaders></AllowHeaders>
+  <ExposeHeaders>x-correlation-id</ExposeHeaders>
+  <MaxAge>3600</MaxAge>
+  <AllowCredentials>false</AllowCredentials>
+  <GeneratePreflightResponse>true</GeneratePreflightResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</CORS>

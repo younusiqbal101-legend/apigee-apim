@@ -1,0 +1,12 @@
+{
+  "appName": "logistics",
+  "kind": "DEVELOPER",
+  "owner": "ashrafiqbalmohammed@gmail.com",
+  "consumerName": "logistics app",
+  "apiProducts": [
+    "logistics-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}
