@@ -36,8 +36,6 @@ products/logistics-v1-product.json
 | Policy | Type | Purpose |
 |---|---|---|
 | AM-CorrelationId | AssignMessage | Ensure X-Correlation-ID (reuse inbound value or generate from messageid) |
-| CORS-Add | CORS | Handle CORS preflight & add CORS headers for allowed origins |
-| AC-IP-Allowlist | AccessControl | Allow only whitelisted client IP ranges |
 | SA-SpikeArrest | SpikeArrest | Protect backend from traffic spikes |
 | VA-VerifyAPIKey | VerifyAPIKey | Validate API key passed in x-api-key header |
 | Q-Quota | Quota | Enforce per-app quota from product / proxy configuration |
