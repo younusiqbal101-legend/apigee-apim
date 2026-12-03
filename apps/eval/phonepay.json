@@ -1,0 +1,13 @@
+{
+  "appName": "phonepay",
+  "kind": "DEVELOPER",
+  "owner": "nayeem@gmail.com",
+  "consumerName": "phonepay",
+  "apiProducts": [
+    "payment-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "PARTNER",
+    "certFingerprint": "1F:14:81:93:46:C4:1E:63:A5:05:4A:80:12:6C:13:9D:22:CA:9A:1F:6D:69:EA:DF:93:A4:6F:99:95:ED:93:EF"
+  }
+}
