@@ -1,0 +1,80 @@
+{
+  "name": "logistics-v1-product",
+  "displayName": "Logistics API v1",
+  "description": "Logistics API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "shipments.read",
+    "shipments.write",
+    "warehouses.read",
+    "tracking-events.read",
+    "tracking-events.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "logistics-v1",
+        "operations": [
+          {
+            "resource": "/shipments",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "5000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "logistics-v1",
+        "operations": [
+          {
+            "resource": "/warehouses",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "5000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "logistics-v1",
+        "operations": [
+          {
+            "resource": "/shipments/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "5000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

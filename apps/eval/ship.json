@@ -1,0 +1,12 @@
+{
+  "appName": "ship",
+  "kind": "DEVELOPER",
+  "owner": "ashrafiqbal9780@outlook.com",
+  "consumerName": "ship-ment app",
+  "apiProducts": [
+    "logistics-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}
