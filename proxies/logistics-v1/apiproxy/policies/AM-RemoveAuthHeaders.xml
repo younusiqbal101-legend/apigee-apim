@@ -4,6 +4,7 @@
     <Headers>
       <Header name="Authorization"/>
       <Header name="x-api-key"/>
+      <Header name="apikey"/>
     </Headers>
     <QueryParams>
       <QueryParam name="apikey"/>

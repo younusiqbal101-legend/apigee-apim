@@ -1,0 +1,10 @@
+{
+  "name": "KVM-Spike-Arrest-Config",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "logistics-v1",
+      "value": "{\"spike\":{\"rate\":\"99ps\"}}"
+    }
+  ]
+}

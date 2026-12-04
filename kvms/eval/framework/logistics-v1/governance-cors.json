@@ -1,0 +1,14 @@
+{
+  "name": "governance-cors",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "logistics-v1",
+      "value": "{\"allowedOrigins\":\"https://app.example.com\",\"allowedMethods\":\"GET,POST,PUT,PATCH,DELETE,OPTIONS\",\"allowedHeaders\":\"authorization,content-type,x-correlation-id\",\"allowCredentials\":\"false\",\"maxAgeSeconds\":\"3600\"}"
+    },
+    {
+      "name": "logistics-v1_framework",
+      "value": "{\"allowedOrigins\":\"https://app.example.com\",\"allowedMethods\":\"GET,POST,PUT,PATCH,DELETE,OPTIONS\",\"allowedHeaders\":\"authorization,content-type,x-correlation-id\",\"allowCredentials\":\"false\",\"maxAgeSeconds\":\"3600\"}"
+    }
+  ]
+}

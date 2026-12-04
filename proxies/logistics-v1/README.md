@@ -18,7 +18,10 @@
 ```
 proxies/logistics-v1/apiproxy/          proxy bundle (proxy & target endpoints, policies, OAS resource)
 targetservers/<env>/logistics-backend.json
-kvms/<env>/credentials.json
+
+kvms/<env>/framework/logistics-v1/KVM-Spike-Arrest-Config.json
+kvms/<env>/framework/logistics-v1/KVM-Quota-Config.json
+kvms/<env>/framework/logistics-v1/governance-cors.json
 products/logistics-v1-product.json
 ```
 
@@ -27,22 +30,33 @@ products/logistics-v1-product.json
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/shipments` | listShipments |
-| POST | `/shipments` | createShipment |
-| GET | `/warehouses` | listWarehouses |
-| GET | `/shipments/{shipmentId}` | getShipment |
+| GET | `/warehouses/{warehouseCode}` | getWarehouse |
 
 ## Request pipeline (ProxyEndpoint PreFlow)
 
 | Policy | Type | Purpose |
 |---|---|---|
 | AM-CorrelationId | AssignMessage | Ensure X-Correlation-ID (reuse inbound value or generate from messageid) |
-| SA-SpikeArrest | SpikeArrest | Protect backend from traffic spikes |
+| FC-SF-CORS | FlowCallout | Framework SF-CORS: answer CORS preflight requests (settings in KVM governance-cors) |
+| FC-SF-FW-Spike-Arrest | FlowCallout | Framework SF-FW-Spike-Arrest: protect backend from traffic spikes (settings in KVM KVM-Spike-Arrest-Config) |
 | VA-VerifyAPIKey | VerifyAPIKey | Validate API key passed in x-api-key header |
-| Q-Quota | Quota | Enforce per-app quota from product / proxy configuration |
+| FC-SF-CORS | FlowCallout | Framework SF-CORS: add CORS headers for the calling app (settings in KVM governance-cors) |
+| FC-SF-FW-Quota | FlowCallout | Framework SF-FW-Quota: enforce the API quota (settings in KVM KVM-Quota-Config) |
 | RF-PayloadTooLarge | RaiseFault | Reject payloads larger than 512 KB |
 | JTP-JSONThreatProtection | JSONThreatProtection | Limit JSON depth, sizes and counts |
 | OAS-ValidateRequest | OASValidation | Validate request against the approved OpenAPI spec |
 | AM-RemoveAuthHeaders | AssignMessage | Strip consumer credentials before forwarding to the backend |
+
+## Frameworks (platform shared flows)
+
+These steps call a platform shared flow instead of a generated policy. The shared flow reads this API's settings from
+the KVM below (key `logistics-v1`); the portal writes them, the platform team owns the shared flow.
+
+| Framework | Replaces | KVM |
+|---|---|---|
+| SF-FW-Spike-Arrest | SA-SpikeArrest | KVM-Spike-Arrest-Config |
+| SF-FW-Quota | Q-Quota | KVM-Quota-Config |
+| SF-CORS | CORS-Add | governance-cors |
 
 ## Target pipeline
 
@@ -52,7 +66,7 @@ products/logistics-v1-product.json
 
 ## How to call (dev)
 
-`curl -H "x-api-key: $CLIENT_ID" https://api-dev.example.com/logistics/v1/...`
+`curl -H "x-api-key: $CLIENT_ID" https://8.233.80.254.nip.io/logistics/v1/...`
 
 ## Developer workflow
 
@@ -66,6 +80,9 @@ products/logistics-v1-product.json
 | Jenkins job | Purpose |
 |---|---|
 | apigee-targetserver-logistics-backend | create/update target server |
-| apigee-kvm-credentials | create KVM and upsert entries |
-| apigee-sharedflow-sf-logistics-eval | deploy shared flow |
+
+| apigee-kvm-KVM-Spike-Arrest-Config | upsert this API's SF-FW-Spike-Arrest settings |
+| apigee-kvm-KVM-Quota-Config | upsert this API's SF-FW-Quota settings |
+| apigee-kvm-governance-cors | upsert this API's SF-CORS settings |
+
 | apigee-proxy-logistics-v1 | lint, deploy proxy, smoke test |

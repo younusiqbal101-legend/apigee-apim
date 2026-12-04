@@ -32,14 +32,13 @@
           {
             "resource": "/shipments",
             "methods": [
-              "GET",
-              "POST"
+              "GET"
             ]
           }
         ],
         "quota": {
-          "limit": "5000",
-          "interval": "1",
+          "limit": "99",
+          "interval": "9",
           "timeUnit": "minute"
         }
       },
@@ -47,31 +46,15 @@
         "apiSource": "logistics-v1",
         "operations": [
           {
-            "resource": "/warehouses",
+            "resource": "/warehouses/*",
             "methods": [
               "GET"
             ]
           }
         ],
         "quota": {
-          "limit": "5000",
-          "interval": "1",
-          "timeUnit": "minute"
-        }
-      },
-      {
-        "apiSource": "logistics-v1",
-        "operations": [
-          {
-            "resource": "/shipments/*",
-            "methods": [
-              "GET"
-            ]
-          }
-        ],
-        "quota": {
-          "limit": "5000",
-          "interval": "1",
+          "limit": "99",
+          "interval": "9",
           "timeUnit": "minute"
         }
       }
