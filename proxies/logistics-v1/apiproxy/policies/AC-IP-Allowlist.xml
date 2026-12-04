@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<AccessControl continueOnError="false" enabled="true" name="AC-IP-Allowlist">
-  <IPRules noRuleMatchAction="DENY">
-      <MatchRule action="ALLOW"><SourceAddress mask="32">10.192.10.00</SourceAddress></MatchRule>
-  </IPRules>
-  <ValidateBasedOn>X_FORWARDED_FOR_ALL_IP</ValidateBasedOn>
-</AccessControl>
