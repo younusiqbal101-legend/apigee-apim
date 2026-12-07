@@ -1,0 +1,10 @@
+{
+  "name": "KVM-Quota-Config",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "logistics-v1",
+      "value": "{\"quota\":{\"allow\":99,\"interval\":9,\"timeunit\":\"minute\"}}"
+    }
+  ]
+}

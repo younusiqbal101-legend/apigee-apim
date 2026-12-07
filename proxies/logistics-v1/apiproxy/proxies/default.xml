@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Logistics API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>FC-SF-CORS</Name><Condition>request.verb = &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>FC-SF-FW-Spike-Arrest</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>VA-VerifyAPIKey</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>FC-SF-CORS</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>FC-SF-FW-Quota</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>RF-PayloadTooLarge</Name><Condition>(request.header.Content-Length &gt; 524288) and (request.verb != &quot;OPTIONS&quot;)</Condition></Step>
+      <Step><Name>JTP-JSONThreatProtection</Name><Condition>(request.header.Content-Type ~~ &quot;application/json.*&quot;) and (request.verb != &quot;OPTIONS&quot;)</Condition></Step>
+      <Step><Name>OAS-ValidateRequest</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name><Condition>request.verb != &quot;OPTIONS&quot;</Condition></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="getWarehouse">
+      <Description>GET /warehouses/{warehouseCode}</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/warehouses/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="listShipments">
+      <Description>GET /shipments</Description>
+      <Request>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/shipments") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/logistics/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="preflight">
+    <Condition>request.verb = "OPTIONS" and request.header.Origin != null</Condition>
+  </RouteRule>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

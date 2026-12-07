@@ -1,0 +1,12 @@
+{
+  "appName": "framework",
+  "kind": "DEVELOPER",
+  "owner": "ashrafiqbalmohammed@gmail.com",
+  "consumerName": "framework",
+  "apiProducts": [
+    "logistics-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}

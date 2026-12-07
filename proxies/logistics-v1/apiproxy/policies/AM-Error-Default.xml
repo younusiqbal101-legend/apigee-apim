@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-Error-Default">
+  <Set>
+    <Headers><Header name="X-Correlation-ID">{request.header.X-Correlation-ID}</Header></Headers>
+    <Payload contentType="application/json">{"code":"{firstnonnull(fault.name,'GATEWAY_ERROR')}","message":"{escapeJSON(firstnonnull(error.message,'Request could not be processed'))}","correlationId":"{request.header.X-Correlation-ID}"}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

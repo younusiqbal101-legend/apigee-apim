@@ -1,0 +1,1100 @@
+info:
+  title: Logistics API
+  contact:
+    name: Logistics API Team
+    email: logistics-api@company.com
+  version: 1.0.0
+  description: "Internal API for logistics operations: create and manage outbound
+    shipments, record and read tracking events along the route, and look up
+    warehouses. Used by order management, warehouse management and customer
+    service systems inside the organisation."
+  x-api-metadata:
+    domain: logistics
+    apiName: logistics
+    ownerTeam: logistics
+    consumerType: INTERNAL
+    dataClassification: CONFIDENTIAL
+tags:
+  - name: shipments
+    description: Outbound shipments
+  - name: tracking-events
+    description: Scan and status events of a shipment
+  - name: warehouses
+    description: Warehouse reference data
+paths:
+  /shipments:
+    get:
+      tags:
+        - shipments
+      summary: List shipments
+      security:
+        - oauth2:
+            - shipments.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipmentList"
+              example:
+                items:
+                  - status: IN_TRANSIT
+                    carrier: FastFreight
+                    createdAt: 2026-12-02T08:30:00Z
+                    shipmentId: SHP-200341
+                    orderNumber: SO-4500012345
+                    warehouseCode: WH-PUN-01
+                    trackingNumber: FF123456789IN
+                    plannedDeliveryDate: 2026-12-05
+                total: 1
+          description: Page of shipments
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/ShipmentStatus"
+          required: false
+          description: Filter by shipment status.
+        - in: query
+          name: warehouseCode
+          schema:
+            type: string
+            maxLength: 16
+          required: false
+          description: Filter by dispatching warehouse.
+        - in: query
+          name: orderNumber
+          schema:
+            type: string
+            maxLength: 32
+          required: false
+          description: Filter by the sales order the shipment belongs to.
+        - in: query
+          name: createdFrom
+          schema:
+            type: string
+            format: date-time
+          required: false
+          description: Only shipments created on or after this date-time.
+        - in: query
+          name: createdTo
+          schema:
+            type: string
+            format: date-time
+          required: false
+          description: Only shipments created before this date-time.
+      description: Returns a paginated list of shipments, filtered by status,
+        warehouse, order number or creation date.
+      operationId: listShipments
+    post:
+      tags:
+        - shipments
+      summary: Create a shipment
+      security:
+        - oauth2:
+            - shipments.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+              example:
+                status: CREATED
+                packages:
+                  - widthCm: 30
+                    heightCm: 20
+                    lengthCm: 40
+                    weightKg: 4.2
+                    packageReference: PKG-1
+                createdAt: 2026-12-02T10:00:00Z
+                recipient:
+                  name: Sample Recipient
+                  phone: "+919800000000"
+                updatedAt: 2026-12-02T10:00:00Z
+                shipmentId: SHP-200342
+                orderNumber: SO-4500012345
+                serviceLevel: EXPRESS
+                warehouseCode: WH-PUN-01
+                deliveryAddress:
+                  city: Mumbai
+                  line1: 45 Market Street
+                  country: IN
+                  postalCode: "400001"
+                plannedShipDate: 2026-12-03
+                plannedDeliveryDate: 2026-12-05
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created shipment
+          description: Shipment created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Creates an outbound shipment for a sales order from a warehouse.
+        Retries with the same Idempotency-Key return the original shipment
+        instead of creating a duplicate.
+      operationId: createShipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipmentCreate"
+            example:
+              packages:
+                - widthCm: 30
+                  heightCm: 20
+                  lengthCm: 40
+                  weightKg: 4.2
+                  packageReference: PKG-1
+              recipient:
+                name: Sample Recipient
+                phone: "+919800000000"
+              orderNumber: SO-4500012345
+              serviceLevel: EXPRESS
+              warehouseCode: WH-PUN-01
+              deliveryAddress:
+                city: Mumbai
+                line1: 45 Market Street
+                country: IN
+                postalCode: "400001"
+              plannedShipDate: 2026-12-03
+        required: true
+  /warehouses:
+    get:
+      tags:
+        - warehouses
+      summary: List warehouses
+      security:
+        - oauth2:
+            - warehouses.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseList"
+              example:
+                items:
+                  - name: Pune Distribution Centre
+                    status: ACTIVE
+                    address:
+                      city: Pune
+                      line1: 12 Warehouse Road
+                      country: IN
+                      postalCode: "411001"
+                    timeZone: Asia/Kolkata
+                    cutOffTime: 16:00
+                    warehouseCode: WH-PUN-01
+                total: 1
+          description: Page of warehouses
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: country
+          schema:
+            type: string
+            maxLength: 2
+            minLength: 2
+          required: false
+          description: Filter by ISO 3166 alpha-2 country code.
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/WarehouseStatus"
+          required: false
+          description: Filter by warehouse status.
+      description: Returns the warehouses that can dispatch shipments, optionally
+        filtered by country or status.
+      operationId: listWarehouses
+  /shipments/{shipmentId}:
+    get:
+      tags:
+        - shipments
+      summary: Get a shipment
+      security:
+        - oauth2:
+            - shipments.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+              example:
+                status: IN_TRANSIT
+                carrier: FastFreight
+                createdAt: 2026-12-02T08:30:00Z
+                updatedAt: 2026-12-02T13:40:00Z
+                shipmentId: SHP-200341
+                orderNumber: SO-4500012345
+                lastLocation:
+                  city: Nashik
+                  country: IN
+                  latitude: 19.9975
+                  longitude: 73.7898
+                  recordedAt: 2026-12-02T13:40:00Z
+                serviceLevel: STANDARD
+                warehouseCode: WH-PUN-01
+                trackingNumber: FF123456789IN
+                plannedShipDate: 2026-12-02
+                plannedDeliveryDate: 2026-12-05
+          description: Shipment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a shipment with its current status, carrier and latest
+        known location.
+      operationId: getShipment
+    patch:
+      tags:
+        - shipments
+      summary: Update a shipment
+      security:
+        - oauth2:
+            - shipments.write
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+              example:
+                status: CREATED
+                createdAt: 2026-12-02T10:00:00Z
+                updatedAt: 2026-12-02T11:00:00Z
+                shipmentId: SHP-200342
+                orderNumber: SO-4500012345
+                serviceLevel: STANDARD
+                warehouseCode: WH-PUN-01
+                plannedShipDate: 2026-12-04
+                plannedDeliveryDate: 2026-12-07
+          description: Updated shipment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Partially updates a shipment that has not been picked up yet
+        (status CREATED or READY_FOR_PICKUP), for example the planned ship date,
+        service level or delivery address. Only supplied fields change.
+      operationId: updateShipment
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/ShipmentUpdate"
+            example:
+              serviceLevel: STANDARD
+              plannedShipDate: 2026-12-04
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+  /warehouses/{warehouseCode}:
+    get:
+      tags:
+        - warehouses
+      summary: Get a warehouse
+      security:
+        - oauth2:
+            - warehouses.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warehouse"
+              example:
+                name: Pune Distribution Centre
+                status: ACTIVE
+                address:
+                  city: Pune
+                  line1: 12 Warehouse Road
+                  country: IN
+                  postalCode: "411001"
+                timeZone: Asia/Kolkata
+                cutOffTime: 16:00
+                serviceLevels:
+                  - STANDARD
+                  - EXPRESS
+                warehouseCode: WH-PUN-01
+          description: Warehouse
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a warehouse with its address, operating cut-off time and
+        supported service levels.
+      operationId: getWarehouse
+    parameters:
+      - in: path
+        name: warehouseCode
+        schema:
+          type: string
+          example: WH-PUN-01
+          maxLength: 16
+        required: true
+        description: Warehouse code.
+  /shipments/{shipmentId}/cancellation:
+    post:
+      tags:
+        - shipments
+      summary: Cancel a shipment
+      security:
+        - oauth2:
+            - shipments.write
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+              example:
+                status: CANCELLED
+                createdAt: 2026-12-02T10:00:00Z
+                updatedAt: 2026-12-02T12:00:00Z
+                shipmentId: SHP-200342
+                orderNumber: SO-4500012345
+                serviceLevel: STANDARD
+                warehouseCode: WH-PUN-01
+          description: Cancelled shipment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Cancels a shipment that has not been picked up by the carrier yet.
+      operationId: cancelShipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipmentCancellation"
+            example:
+              reason: ORDER_CANCELLED
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+  /shipments/{shipmentId}/tracking-events:
+    get:
+      tags:
+        - tracking-events
+      summary: List tracking events of a shipment
+      security:
+        - oauth2:
+            - tracking-events.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingEventList"
+              example:
+                items:
+                  - source: CARRIER
+                    eventId: EVT-900001
+                    location:
+                      city: Pune
+                      country: IN
+                      latitude: 18.5204
+                      longitude: 73.8567
+                    eventType: PICKED_UP
+                    occurredAt: 2026-12-02T09:10:00Z
+                    recordedAt: 2026-12-02T09:11:00Z
+                    shipmentId: SHP-200341
+                total: 1
+          description: Page of tracking events
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: eventType
+          schema:
+            $ref: "#/components/schemas/TrackingEventType"
+          required: false
+          description: Filter by event type.
+      description: Returns the scan and status events of a shipment in chronological order.
+      operationId: listTrackingEvents
+    post:
+      tags:
+        - tracking-events
+      summary: Record a tracking event
+      security:
+        - oauth2:
+            - tracking-events.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingEvent"
+              example:
+                remark: Arrived at sorting hub
+                source: CARRIER
+                eventId: EVT-900002
+                location:
+                  city: Nashik
+                  country: IN
+                  latitude: 19.9975
+                  longitude: 73.7898
+                eventType: ARRIVED_AT_HUB
+                occurredAt: 2026-12-02T13:40:00Z
+                recordedAt: 2026-12-02T13:41:00Z
+                shipmentId: SHP-200341
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the recorded event
+          description: Tracking event recorded
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Records a scan or status event for a shipment (used by warehouse
+        and carrier integration systems). The shipment status is updated when
+        the event changes it.
+      operationId: createTrackingEvent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackingEventCreate"
+            example:
+              remark: Arrived at sorting hub
+              source: CARRIER
+              location:
+                city: Nashik
+                country: IN
+                latitude: 19.9975
+                longitude: 73.7898
+              eventType: ARRIVED_AT_HUB
+              occurredAt: 2026-12-02T13:40:00Z
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+openapi: 3.0.3
+servers:
+  - url: https://api.company.com/logistics/v1
+    description: API gateway (Apigee X)
+security:
+  - oauth2:
+      - shipments.read
+x-backend:
+  host: logistics-core.internal.company.com
+  name: logistics-backend
+  port: 443
+  basePath: /core/logistics
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+    Address:
+      type: object
+      required:
+        - line1
+        - city
+        - postalCode
+        - country
+      properties:
+        city:
+          type: string
+          maxLength: 80
+        line1:
+          type: string
+          maxLength: 120
+        line2:
+          type: string
+          maxLength: 120
+        country:
+          type: string
+          maxLength: 2
+          minLength: 2
+          description: ISO 3166 alpha-2 country code
+        postalCode:
+          type: string
+          maxLength: 16
+    Package:
+      type: object
+      required:
+        - packageReference
+        - weightKg
+      properties:
+        widthCm:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        heightCm:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        lengthCm:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        weightKg:
+          type: number
+          maximum: 10000
+          minimum: 0
+        packageReference:
+          type: string
+          maxLength: 32
+    Shipment:
+      type: object
+      required:
+        - shipmentId
+        - orderNumber
+        - warehouseCode
+        - status
+        - createdAt
+      properties:
+        status:
+          $ref: "#/components/schemas/ShipmentStatus"
+        carrier:
+          type: string
+          readOnly: true
+          maxLength: 64
+        packages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Package"
+          maxItems: 50
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        shipmentId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        orderNumber:
+          type: string
+          maxLength: 32
+        lastLocation:
+          $ref: "#/components/schemas/GeoLocation"
+        serviceLevel:
+          $ref: "#/components/schemas/ServiceLevel"
+        warehouseCode:
+          type: string
+          maxLength: 16
+        trackingNumber:
+          type: string
+          readOnly: true
+          maxLength: 64
+        deliveryAddress:
+          $ref: "#/components/schemas/Address"
+        plannedShipDate:
+          type: string
+          format: date
+        plannedDeliveryDate:
+          type: string
+          format: date
+          readOnly: true
+    Recipient:
+      type: object
+      x-pii: true
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 20
+          description: E.164 phone number
+      description: Delivery contact (personal data).
+    Warehouse:
+      type: object
+      required:
+        - warehouseCode
+        - name
+        - status
+        - address
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        status:
+          $ref: "#/components/schemas/WarehouseStatus"
+        address:
+          $ref: "#/components/schemas/Address"
+        timeZone:
+          type: string
+          maxLength: 40
+          description: IANA time zone, e.g. Asia/Kolkata
+        cutOffTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          maxLength: 5
+          description: Daily cut-off for same-day dispatch (HH:mm, warehouse local time)
+        serviceLevels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceLevel"
+          maxItems: 10
+        warehouseCode:
+          type: string
+          maxLength: 16
+    GeoLocation:
+      type: object
+      required:
+        - city
+        - country
+      properties:
+        city:
+          type: string
+          maxLength: 80
+        country:
+          type: string
+          maxLength: 2
+          minLength: 2
+        latitude:
+          type: number
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          maximum: 180
+          minimum: -180
+        recordedAt:
+          type: string
+          format: date-time
+    ServiceLevel:
+      enum:
+        - STANDARD
+        - EXPRESS
+        - SAME_DAY
+      type: string
+    ShipmentList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shipment"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    TrackingEvent:
+      type: object
+      required:
+        - eventId
+        - shipmentId
+        - eventType
+        - occurredAt
+        - source
+        - recordedAt
+      properties:
+        remark:
+          type: string
+          maxLength: 500
+        source:
+          enum:
+            - CARRIER
+            - WAREHOUSE
+            - DRIVER_APP
+          type: string
+        eventId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        location:
+          $ref: "#/components/schemas/GeoLocation"
+        eventType:
+          $ref: "#/components/schemas/TrackingEventType"
+        occurredAt:
+          type: string
+          format: date-time
+        recordedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        shipmentId:
+          type: string
+          maxLength: 32
+    WarehouseList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Warehouse"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    ShipmentCreate:
+      type: object
+      required:
+        - orderNumber
+        - warehouseCode
+        - serviceLevel
+        - deliveryAddress
+        - recipient
+        - packages
+      properties:
+        packages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Package"
+          maxItems: 50
+          minItems: 1
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        orderNumber:
+          type: string
+          maxLength: 32
+        serviceLevel:
+          $ref: "#/components/schemas/ServiceLevel"
+        warehouseCode:
+          type: string
+          maxLength: 16
+        deliveryAddress:
+          $ref: "#/components/schemas/Address"
+        plannedShipDate:
+          type: string
+          format: date
+    ShipmentStatus:
+      enum:
+        - CREATED
+        - READY_FOR_PICKUP
+        - PICKED_UP
+        - IN_TRANSIT
+        - OUT_FOR_DELIVERY
+        - DELIVERED
+        - EXCEPTION
+        - CANCELLED
+      type: string
+    ShipmentUpdate:
+      type: object
+      properties:
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        serviceLevel:
+          $ref: "#/components/schemas/ServiceLevel"
+        deliveryAddress:
+          $ref: "#/components/schemas/Address"
+        plannedShipDate:
+          type: string
+          format: date
+      description: Fields that can be changed before pickup. Only supplied fields are
+        updated.
+    WarehouseStatus:
+      enum:
+        - ACTIVE
+        - INACTIVE
+        - MAINTENANCE
+      type: string
+    TrackingEventList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackingEvent"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    TrackingEventType:
+      enum:
+        - PICKED_UP
+        - DEPARTED_HUB
+        - ARRIVED_AT_HUB
+        - IN_TRANSIT
+        - OUT_FOR_DELIVERY
+        - DELIVERY_ATTEMPTED
+        - DELIVERED
+        - EXCEPTION
+      type: string
+    TrackingEventCreate:
+      type: object
+      required:
+        - eventType
+        - occurredAt
+        - source
+      properties:
+        remark:
+          type: string
+          maxLength: 500
+        source:
+          enum:
+            - CARRIER
+            - WAREHOUSE
+            - DRIVER_APP
+          type: string
+        location:
+          $ref: "#/components/schemas/GeoLocation"
+        eventType:
+          $ref: "#/components/schemas/TrackingEventType"
+        occurredAt:
+          type: string
+          format: date-time
+    ShipmentCancellation:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          enum:
+            - ORDER_CANCELLED
+            - ADDRESS_INVALID
+            - STOCK_UNAVAILABLE
+            - DUPLICATE
+            - OTHER
+          type: string
+        comment:
+          type: string
+          maxLength: 500
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Conflict with the current state (for example shipment already picked up)
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not allowed (scope or permission)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Missing or invalid access token
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Business rule violation (for example warehouse inactive or service
+        level not supported)
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      description: Number of items to skip.
+    shipmentId:
+      in: path
+      name: shipmentId
+      schema:
+        type: string
+        example: SHP-200341
+        maxLength: 32
+      required: true
+      description: Shipment identifier.
+    idempotencyKey:
+      in: header
+      name: Idempotency-Key
+      schema:
+        type: string
+        maxLength: 64
+      required: false
+      description: Unique key per request so that a retried request is not processed twice.
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            shipments.read: Read shipments
+            shipments.write: Create, update and cancel shipments
+            warehouses.read: Read warehouses
+            tracking-events.read: Read tracking events
+            tracking-events.write: Record tracking events
+          tokenUrl: https://api.company.com/oauth/v1/token
+      description: OAuth 2.0 client credentials for internal systems.

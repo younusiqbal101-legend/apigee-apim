@@ -1,0 +1,16 @@
+{
+  "name": "logistics-backend",
+  "host": "logistics-core.internal.company.com",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true,
+    "enforce": true,
+    "ignoreValidationErrors": false,
+    "protocols": [
+      "TLSv1.2",
+      "TLSv1.3"
+    ]
+  }
+}
