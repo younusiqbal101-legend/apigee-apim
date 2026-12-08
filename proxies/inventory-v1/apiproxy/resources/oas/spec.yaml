@@ -1,0 +1,711 @@
+info:
+  title: Inventory API
+  contact:
+    name: Inventory API Team
+    email: inventory-api@company.com
+  version: 1.0.0
+  description: "Internal test API for inventory: read stock levels per item and
+    warehouse, post stock adjustments, and reserve stock for sales orders.
+    Intended for portal and pipeline testing."
+  x-api-metadata:
+    domain: inventory
+    apiName: inventory
+    ownerTeam: inventory
+    consumerType: INTERNAL
+    dataClassification: INTERNAL
+tags:
+  - name: inventory-items
+    description: Stock levels per item
+  - name: stock-adjustments
+    description: Manual and system stock corrections
+  - name: reservations
+    description: Stock reserved for sales orders
+paths:
+  /reservations:
+    post:
+      tags:
+        - reservations
+      summary: Reserve stock
+      security:
+        - oauth2:
+            - reservations.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+              example:
+                lines:
+                  - sku: SKU-10001
+                    quantity: 20
+                status: ACTIVE
+                createdAt: 2026-12-05T11:00:00Z
+                expiresAt: 2026-12-06T11:00:00Z
+                orderNumber: SO-4500012345
+                reservationId: RSV-300001
+                warehouseCode: WH-PUN-01
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created reservation
+          description: Reservation created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Reserves available stock of one or more items for a sales order.
+        The request fails with 422 when any line cannot be fully reserved.
+      operationId: createReservation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationCreate"
+            example:
+              lines:
+                - sku: SKU-10001
+                  quantity: 20
+              orderNumber: SO-4500012345
+              warehouseCode: WH-PUN-01
+        required: true
+  /inventory-items:
+    get:
+      tags:
+        - inventory-items
+      summary: List inventory items
+      security:
+        - oauth2:
+            - inventory.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemList"
+              example:
+                items:
+                  - sku: SKU-10001
+                    onHand: 1200
+                    reserved: 150
+                    available: 1050
+                    updatedAt: 2026-12-05T10:00:00Z
+                    description: Steel bolt M8
+                    reorderPoint: 300
+                    unitOfMeasure: EA
+                    warehouseCode: WH-PUN-01
+                total: 1
+          description: Page of inventory items
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+        - in: query
+          name: warehouseCode
+          schema:
+            type: string
+            maxLength: 16
+          required: false
+          description: Filter by warehouse.
+        - in: query
+          name: lowStockOnly
+          schema:
+            type: boolean
+            default: false
+          required: false
+          description: Only items at or below their reorder point.
+      description: Returns a paginated list of stock levels, filtered by warehouse or SKU.
+      operationId: listInventoryItems
+  /inventory-items/{sku}:
+    get:
+      tags:
+        - inventory-items
+      summary: Get stock of an item
+      security:
+        - oauth2:
+            - inventory.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+              example:
+                sku: SKU-10001
+                onHand: 1200
+                reserved: 150
+                available: 1050
+                updatedAt: 2026-12-05T10:00:00Z
+                description: Steel bolt M8
+                reorderPoint: 300
+                unitOfMeasure: EA
+                warehouseCode: WH-PUN-01
+          description: Inventory item
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - in: query
+          name: warehouseCode
+          schema:
+            type: string
+            maxLength: 16
+          required: false
+          description: Limit to one warehouse.
+      description: Returns stock levels of one item, per warehouse when no warehouse
+        is given.
+      operationId: getInventoryItem
+    parameters:
+      - $ref: "#/components/parameters/sku"
+  /reservations/{reservationId}:
+    get:
+      tags:
+        - reservations
+      summary: Get a reservation
+      security:
+        - oauth2:
+            - reservations.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+              example:
+                lines:
+                  - sku: SKU-10001
+                    quantity: 20
+                status: ACTIVE
+                createdAt: 2026-12-05T11:00:00Z
+                expiresAt: 2026-12-06T11:00:00Z
+                orderNumber: SO-4500012345
+                reservationId: RSV-300001
+                warehouseCode: WH-PUN-01
+          description: Reservation
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a reservation with its lines and status.
+      operationId: getReservation
+    parameters:
+      - $ref: "#/components/parameters/reservationId"
+  /reservations/{reservationId}/release:
+    post:
+      tags:
+        - reservations
+      summary: Release a reservation
+      security:
+        - oauth2:
+            - reservations.write
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+              example:
+                lines:
+                  - sku: SKU-10001
+                    quantity: 20
+                status: RELEASED
+                createdAt: 2026-12-05T11:00:00Z
+                orderNumber: SO-4500012345
+                reservationId: RSV-300001
+                warehouseCode: WH-PUN-01
+          description: Released reservation
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Releases reserved stock back to available stock (for example when
+        an order is cancelled).
+      operationId: releaseReservation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRelease"
+            example:
+              reason: ORDER_CANCELLED
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/reservationId"
+  /inventory-items/{sku}/stock-adjustments:
+    post:
+      tags:
+        - stock-adjustments
+      summary: Post a stock adjustment
+      security:
+        - oauth2:
+            - inventory.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockAdjustment"
+              example:
+                sku: SKU-10001
+                reason: DAMAGED
+                comment: Damaged during handling
+                quantity: -5
+                createdAt: 2026-12-05T11:00:00Z
+                onHandAfter: 1195
+                adjustmentId: ADJ-700001
+                warehouseCode: WH-PUN-01
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the posted adjustment
+          description: Adjustment posted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Increases or decreases on-hand stock of an item in a warehouse (for
+        example after a cycle count or damage). A negative quantity decreases
+        stock.
+      operationId: createStockAdjustment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentCreate"
+            example:
+              reason: DAMAGED
+              comment: Damaged during handling
+              quantity: -5
+              warehouseCode: WH-PUN-01
+        required: true
+    parameters:
+      - $ref: "#/components/parameters/sku"
+openapi: 3.0.3
+servers:
+  - url: https://api.company.com/inventory/v1
+    description: API gateway (Apigee X)
+security:
+  - oauth2:
+      - inventory.read
+x-backend:
+  host: inventory-core.internal.company.com
+  name: inventory-backend
+  port: 443
+  basePath: /core/inventory
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+    Reservation:
+      type: object
+      required:
+        - reservationId
+        - orderNumber
+        - warehouseCode
+        - status
+        - lines
+        - createdAt
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationLine"
+          maxItems: 100
+        status:
+          enum:
+            - ACTIVE
+            - RELEASED
+            - FULFILLED
+            - EXPIRED
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        expiresAt:
+          type: string
+          format: date-time
+          readOnly: true
+        orderNumber:
+          type: string
+          maxLength: 32
+        reservationId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        warehouseCode:
+          type: string
+          maxLength: 16
+    InventoryItem:
+      type: object
+      required:
+        - sku
+        - warehouseCode
+        - onHand
+        - reserved
+        - available
+        - unitOfMeasure
+      properties:
+        sku:
+          type: string
+          maxLength: 32
+        onHand:
+          type: integer
+          minimum: 0
+          readOnly: true
+        reserved:
+          type: integer
+          minimum: 0
+          readOnly: true
+        available:
+          type: integer
+          minimum: 0
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          maxLength: 200
+        reorderPoint:
+          type: integer
+          minimum: 0
+        unitOfMeasure:
+          enum:
+            - EA
+            - BOX
+            - KG
+            - L
+          type: string
+        warehouseCode:
+          type: string
+          maxLength: 16
+    ReservationLine:
+      type: object
+      required:
+        - sku
+        - quantity
+      properties:
+        sku:
+          type: string
+          maxLength: 32
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: 1
+    StockAdjustment:
+      type: object
+      required:
+        - adjustmentId
+        - sku
+        - warehouseCode
+        - quantity
+        - reason
+        - onHandAfter
+        - createdAt
+      properties:
+        sku:
+          type: string
+          maxLength: 32
+        reason:
+          $ref: "#/components/schemas/AdjustmentReason"
+        comment:
+          type: string
+          maxLength: 500
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: -100000
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        onHandAfter:
+          type: integer
+          minimum: 0
+          readOnly: true
+        adjustmentId:
+          type: string
+          readOnly: true
+          maxLength: 32
+        warehouseCode:
+          type: string
+          maxLength: 16
+    AdjustmentReason:
+      enum:
+        - CYCLE_COUNT
+        - DAMAGED
+        - RETURNED
+        - LOST
+        - OTHER
+      type: string
+    InventoryItemList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+          maxItems: 100
+        total:
+          type: integer
+          minimum: 0
+    ReservationCreate:
+      type: object
+      required:
+        - orderNumber
+        - warehouseCode
+        - lines
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationLine"
+          maxItems: 100
+          minItems: 1
+        orderNumber:
+          type: string
+          maxLength: 32
+        warehouseCode:
+          type: string
+          maxLength: 16
+    ReservationRelease:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          enum:
+            - ORDER_CANCELLED
+            - ORDER_CHANGED
+            - EXPIRED_MANUALLY
+            - OTHER
+          type: string
+        comment:
+          type: string
+          maxLength: 500
+    StockAdjustmentCreate:
+      type: object
+      required:
+        - warehouseCode
+        - quantity
+        - reason
+      properties:
+        reason:
+          $ref: "#/components/schemas/AdjustmentReason"
+        comment:
+          type: string
+          maxLength: 500
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: -100000
+          description: Positive to increase, negative to decrease on-hand stock
+        warehouseCode:
+          type: string
+          maxLength: 16
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Conflict with the current state (for example reservation already
+        released)
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not allowed (scope or permission)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Missing or invalid access token
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Business rule violation (for example insufficient available stock)
+  parameters:
+    sku:
+      in: path
+      name: sku
+      schema:
+        type: string
+        example: SKU-10001
+        maxLength: 32
+      required: true
+      description: Stock keeping unit.
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      description: Number of items to skip.
+    reservationId:
+      in: path
+      name: reservationId
+      schema:
+        type: string
+        example: RSV-300001
+        maxLength: 32
+      required: true
+      description: Reservation identifier.
+    idempotencyKey:
+      in: header
+      name: Idempotency-Key
+      schema:
+        type: string
+        maxLength: 64
+      required: false
+      description: Unique key per request so that a retried request is not processed twice.
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            inventory.read: Read stock levels
+            inventory.write: Post stock adjustments
+            reservations.read: Read reservations
+            reservations.write: Create and release reservations
+          tokenUrl: https://api.company.com/oauth/v1/token
+      description: OAuth 2.0 client credentials for internal systems.

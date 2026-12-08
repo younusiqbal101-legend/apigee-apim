@@ -1,0 +1,10 @@
+{
+  "name": "FW-Spike-Arrest-Configs",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "inventory-v1",
+      "value": "{\"spike\":{\"rate\":\"786ps\"}}"
+    }
+  ]
+}

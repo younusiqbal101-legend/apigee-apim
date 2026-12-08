@@ -1,0 +1,126 @@
+{
+  "name": "inventory-v1-product",
+  "displayName": "Inventory API v1",
+  "description": "Inventory API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "reservations.write",
+    "inventory.read",
+    "reservations.read",
+    "inventory.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/reservations",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/inventory-items",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/inventory-items/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/reservations/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/reservations/*/release",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "inventory-v1",
+        "operations": [
+          {
+            "resource": "/inventory-items/*/stock-adjustments",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}
