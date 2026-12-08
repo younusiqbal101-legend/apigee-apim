@@ -28,6 +28,7 @@ pipeline {
     stage('Bundle & Import') {
       steps {
         sh '''
+          set +x   # never print the access token in the build log
           rm -f bundle.zip
           (cd "$(dirname "$ARTIFACT_PATH")" && zip -qr "$WORKSPACE/bundle.zip" apiproxy)
           curl -sfS -X POST -H "Authorization: Bearer $(cat .token)" -F "file=@bundle.zip" \
@@ -40,10 +41,11 @@ pipeline {
     stage('Deploy') {
       steps {
         sh '''
+          set +x   # never print the access token in the build log
           REV=$(cat .revision)
           SA_PARAM=""
           [ -n "${PROXY_SERVICE_ACCOUNT:-}" ] && SA_PARAM="&serviceAccount=$PROXY_SERVICE_ACCOUNT"
-          curl -sfS -X POST -H "Authorization: Bearer $(cat .token)" \
+          curl -sfS -X POST -d "" -H "Authorization: Bearer $(cat .token)" \
             "$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV/apis/$ARTIFACT_NAME/revisions/$REV/deployments?override=true$SA_PARAM"
           for i in $(seq 1 60); do
             STATE=$(curl -sfS -H "Authorization: Bearer $(cat .token)" \
