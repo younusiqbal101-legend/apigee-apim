@@ -5,10 +5,12 @@ Bootstrap this repository with the contents of this folder. The API Developer Po
 
 ```
 ci/                      Jenkinsfile.proxy | .sharedflow | .targetserver | .kvm | .truststore
+                         Jenkinsfile.release-prod | .release-branch   (manual release jobs)
+ci/scripts/              apigee-deploy.sh – shared deploy logic of the manual release jobs
 proxies/<name>/apiproxy  generated proxy bundles (+ README.md per proxy)
 sharedflows/<name>/sharedflowbundle
-targetservers/<env>/<name>.json
-kvms/<env>/<name>.json   secret entries hold only Secret Manager references
+targetservers/<env>/<name>.json   production: targetservers/prod/
+kvms/<env>/<name>.json   secret entries hold only Secret Manager references; production: kvms/prod/
 products/<name>.json
 apps/<env>/<app>.json    app metadata – never credentials
 truststore/<env>/*.pem   partner client certificates for northbound mTLS
@@ -28,3 +30,17 @@ The platform OAuth token proxy (`/oauth/v1/token`, OAuthV2 GenerateAccessToken w
 
 Required Jenkins credentials: `apigee-deployer-sa` (secret file, roles/apigee.apiAdminV2 + roles/apigee.environmentAdmin +
 roles/secretmanager.secretAccessor), `apigee-network-sa` (Certificate Manager admin), `github-apim` (repo read).
+
+## Manual release pipelines
+
+For every artifact the portal also creates two jobs that only run when someone starts them:
+
+| Job | Branch | Target |
+|---|---|---|
+| `apigee-<kind>-<name>-prod` | the repository **default branch** only (checked at run time) | production (`APIGEE_PROD_ENV` global property), after an approval step |
+| `apigee-<kind>-<name>-branch` | any branch, picked when the build starts | any non-production environment (never production) |
+
+Each run checks out the **latest commit** of the branch into a clean workspace and deploys the files as they are now,
+so edited and newly added files are always included. Files the portal creates for other environments contain
+`CHANGE-ME` placeholders and are refused until real values are filled in. KVM jobs update existing entries, add new
+ones and, with `PRUNE_ENTRIES` ticked, delete entries that are no longer in the file.

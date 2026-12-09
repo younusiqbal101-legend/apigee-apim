@@ -1,0 +1,120 @@
+// MANUAL PRODUCTION release.
+//  - Started by hand only. The portal creates this job but never triggers it, and the job has no SCM, webhook or
+//    timer triggers.
+//  - Always deploys the NEWEST commit of the repository's DEFAULT branch (main or whatever it is called).
+//    The job cannot be pointed at another branch: the build fails if the checked-out branch is not the default
+//    branch or is not its latest commit.
+//  - Works for every artifact kind. The kind and the artifact come from the job name:
+//      apigee-<kind>-<artifact>-prod     kind = proxy | sharedflow | targetserver | kvm
+//    Files are read from the checkout at build time (see ci/scripts/apigee-deploy.sh), so edited and newly added
+//    files are always included. Target servers and KVMs use targetservers/prod/ and kvms/prod/.
+//
+// Job parameters (set by the portal): APIGEE_ORG, PROXY_SERVICE_ACCOUNT, GIT_CREDENTIALS_ID, PRUNE_ENTRIES (kvm only)
+//
+// Production settings are Jenkins global properties (Manage Jenkins > System > Global properties >
+// Environment variables), so they can be filled in later without touching any job or code:
+//   APIGEE_PROD_ENV                    required  Apigee environment name for production
+//   APIGEE_PROD_ORG                    optional  Apigee org for production (default: APIGEE_ORG job parameter)
+//   APIGEE_PROD_CREDENTIALS_ID         optional  Jenkins secret-file credential of the prod deployer SA (default apigee-deployer-sa)
+//   APIGEE_PROD_PROXY_SERVICE_ACCOUNT  optional  runtime SA for proxies/shared flows in prod
+//   APIGEE_PROD_APPROVERS              optional  comma-separated Jenkins users/groups allowed to approve
+//
+// Agent requirements: git, gcloud, jq, zip, curl, node (apigeelint)
+
+@NonCPS
+def parseJobName(String name) {
+  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm)-(.+)-prod$/
+  return m.matches() ? [m.group(1), m.group(2)] : null
+}
+
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 90, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Resolve target') {
+      steps {
+        script {
+          def parsed = parseJobName(env.JOB_BASE_NAME)
+          if (!parsed) error "Job name '${env.JOB_BASE_NAME}' does not follow apigee-<kind>-<artifact>-prod"
+          env.KIND = parsed[0]
+          env.ARTIFACT_NAME = parsed[1]
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (!prodEnv) {
+            error 'The production environment is not configured yet. Set the Jenkins global property APIGEE_PROD_ENV ' +
+                  '(Manage Jenkins > System > Global properties > Environment variables) and run again.'
+          }
+          def prodOrg = env.APIGEE_PROD_ORG?.trim()
+          env.DEPLOY_ENV = prodEnv
+          env.DEPLOY_ORG = prodOrg ?: params.APIGEE_ORG
+          // a separate prod org needs its own runtime SA; reuse the dev one only when prod is in the same org
+          env.DEPLOY_SA = env.APIGEE_PROD_PROXY_SERVICE_ACCOUNT?.trim() ?: (prodOrg ? '' : (params.PROXY_SERVICE_ACCOUNT ?: ''))
+          env.DEPLOY_CREDENTIALS_ID = env.APIGEE_PROD_CREDENTIALS_ID?.trim() ?: 'apigee-deployer-sa'
+          env.CONFIG_FOLDER = 'prod'
+          if (!env.DEPLOY_ORG) error 'No Apigee org: set APIGEE_PROD_ORG or the APIGEE_ORG job parameter'
+        }
+      }
+    }
+    stage('Checkout latest default branch') {
+      steps {
+        script {
+          deleteDir()                       // clean workspace: nothing left over from an earlier build
+          def scmVars = checkout scm        // fetches the branch head at this moment
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          env.DEPLOY_BRANCH = (scmVars.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+          withCredentials([gitUsernamePassword(credentialsId: params.GIT_CREDENTIALS_ID, gitToolName: 'Default')]) {
+            env.DEFAULT_BRANCH = sh(returnStdout: true, script: '''git ls-remote --symref origin HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2}' ''').trim()
+            env.REMOTE_HEAD = sh(returnStdout: true, script: 'git ls-remote origin "refs/heads/$DEFAULT_BRANCH" | cut -f1').trim()
+          }
+          if (!env.DEFAULT_BRANCH) error 'Could not determine the default branch of the repository'
+          if (env.DEPLOY_BRANCH != env.DEFAULT_BRANCH) {
+            error "Production deploys only from the default branch '${env.DEFAULT_BRANCH}', but this job checked out " +
+                  "'${env.DEPLOY_BRANCH}'. Re-sync the job from the portal (Admin > Integration health) or fix its branch."
+          }
+          if (env.REMOTE_HEAD != env.DEPLOY_COMMIT) {
+            error "A newer commit (${env.REMOTE_HEAD?.take(8)}) was pushed to '${env.DEFAULT_BRANCH}' while this build started. Run the job again."
+          }
+          def summary = sh(returnStdout: true, script: 'git log -1 --format="%h %an: %s"').trim()
+          currentBuild.description = "${env.KIND} ${env.ARTIFACT_NAME} -> PROD ${env.DEPLOY_ENV} @ ${env.DEPLOY_COMMIT.take(8)}"
+          echo "Deploying ${env.DEFAULT_BRANCH} @ ${summary}"
+        }
+      }
+    }
+    stage('Approval') {
+      steps {
+        script {
+          def msg = "Deploy ${env.KIND} '${env.ARTIFACT_NAME}' to PRODUCTION (${env.DEPLOY_ORG} / ${env.DEPLOY_ENV})\n" +
+                    "from ${env.DEFAULT_BRANCH} @ ${env.DEPLOY_COMMIT.take(8)}" +
+                    (env.KIND == 'kvm' && params.PRUNE_ENTRIES ? '\nPRUNE_ENTRIES is ON: entries not in the file will be deleted.' : '')
+          def approvers = env.APIGEE_PROD_APPROVERS?.trim()
+          timeout(time: 30, unit: 'MINUTES') {
+            if (approvers) {
+              input(message: msg, ok: 'Deploy to production', submitter: approvers)
+            } else {
+              input(message: msg, ok: 'Deploy to production')
+            }
+          }
+        }
+      }
+    }
+    stage('Deploy') {
+      steps {
+        script {
+          withEnv(["PRUNE_ENTRIES=${params.PRUNE_ENTRIES ? 'true' : 'false'}"]) {
+            withCredentials([file(credentialsId: env.DEPLOY_CREDENTIALS_ID, variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+              sh 'bash ci/scripts/apigee-deploy.sh'
+            }
+          }
+        }
+      }
+    }
+    stage('Smoke test') {
+      when { expression { env.KIND == 'proxy' && fileExists("tests/smoke/${env.ARTIFACT_NAME}.sh") } }
+      steps { sh 'bash "tests/smoke/$ARTIFACT_NAME.sh" "$DEPLOY_ENV"' }
+    }
+  }
+  post {
+    success { echo "PROD release OK: ${env.KIND} ${env.ARTIFACT_NAME} @ ${env.DEPLOY_COMMIT}" }
+    always { sh 'rm -f bundle.zip' }
+  }
+}
