@@ -1,0 +1,12 @@
+{
+  "appName": "yunus",
+  "kind": "DEVELOPER",
+  "owner": "younusiqbal.tech101@gmail.com",
+  "consumerName": "ys",
+  "apiProducts": [
+    "inventory-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}
