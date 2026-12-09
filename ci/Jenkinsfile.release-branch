@@ -1,0 +1,96 @@
+// MANUAL release of ANY BRANCH to a NON-PRODUCTION environment.
+//  - Started by hand only. The portal creates this job but never triggers it, and the job has no SCM, webhook or
+//    timer triggers.
+//  - BRANCH: chosen when the build starts. With the Git Parameter plugin it is a dropdown that lists the branches in
+//    the repository at that moment (new branches appear automatically). Without the plugin it is a text box.
+//  - TARGET_ENV: any non-production environment. Production is always refused here: it is deployed only by the
+//    apigee-<kind>-<artifact>-prod job from the default branch.
+//  - Always deploys the NEWEST commit of the chosen branch. Files are read from the checkout at build time
+//    (see ci/scripts/apigee-deploy.sh), so edited and newly added files are always included.
+//    Target servers and KVMs use targetservers/<TARGET_ENV>/ and kvms/<TARGET_ENV>/.
+//  - Kind and artifact come from the job name: apigee-<kind>-<artifact>-branch (kind = proxy | sharedflow | targetserver | kvm)
+//
+// Job parameters (set by the portal): BRANCH, TARGET_ENV, APIGEE_ORG, PROXY_SERVICE_ACCOUNT, GIT_CREDENTIALS_ID,
+//                                    PRUNE_ENTRIES (kvm only)
+// Optional Jenkins global property APIGEE_PROD_ENV: when set, that environment is refused as well.
+//
+// Agent requirements: git, gcloud, jq, zip, curl, node (apigeelint)
+
+@NonCPS
+def parseJobName(String name) {
+  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm)-(.+)-branch$/
+  return m.matches() ? [m.group(1), m.group(2)] : null
+}
+
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 60, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Resolve target') {
+      steps {
+        script {
+          def parsed = parseJobName(env.JOB_BASE_NAME)
+          if (!parsed) error "Job name '${env.JOB_BASE_NAME}' does not follow apigee-<kind>-<artifact>-branch"
+          env.KIND = parsed[0]
+          env.ARTIFACT_NAME = parsed[1]
+          def target = (params.TARGET_ENV ?: '').trim()
+          if (!target) error 'TARGET_ENV is required'
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+            error "The branch pipeline cannot deploy to production ('${target}'). Use apigee-${env.KIND}-${env.ARTIFACT_NAME}-prod."
+          }
+          if (!(params.BRANCH ?: '').trim()) error 'BRANCH is required'
+          env.DEPLOY_ENV = target
+          env.DEPLOY_ORG = params.APIGEE_ORG
+          env.DEPLOY_SA = params.PROXY_SERVICE_ACCOUNT ?: ''
+          env.CONFIG_FOLDER = target
+          env.WANTED_BRANCH = params.BRANCH.trim().replaceFirst(/^origin\//, '')
+          if (!env.DEPLOY_ORG) error 'APIGEE_ORG job parameter is empty'
+        }
+      }
+    }
+    stage('Checkout latest of branch') {
+      steps {
+        script {
+          deleteDir()                       // clean workspace: nothing left over from an earlier build
+          def scmVars = checkout scm        // the job's branch spec is */${BRANCH}: fetches that branch's head now
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          env.DEPLOY_BRANCH = (scmVars.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+          withCredentials([gitUsernamePassword(credentialsId: params.GIT_CREDENTIALS_ID, gitToolName: 'Default')]) {
+            env.REMOTE_HEAD = sh(returnStdout: true, script: 'git ls-remote origin "refs/heads/$WANTED_BRANCH" | cut -f1').trim()
+          }
+          if (!env.REMOTE_HEAD) error "Branch '${env.WANTED_BRANCH}' does not exist in the repository"
+          if (env.DEPLOY_BRANCH != env.WANTED_BRANCH) {
+            error "Checked out '${env.DEPLOY_BRANCH}' instead of the requested branch '${env.WANTED_BRANCH}'"
+          }
+          if (env.REMOTE_HEAD != env.DEPLOY_COMMIT) {
+            error "A newer commit (${env.REMOTE_HEAD.take(8)}) was pushed to '${env.WANTED_BRANCH}' while this build started. Run the job again."
+          }
+          def summary = sh(returnStdout: true, script: 'git log -1 --format="%h %an: %s"').trim()
+          currentBuild.description = "${env.KIND} ${env.ARTIFACT_NAME} -> ${env.DEPLOY_ENV} from ${env.WANTED_BRANCH} @ ${env.DEPLOY_COMMIT.take(8)}"
+          echo "Deploying ${env.WANTED_BRANCH} @ ${summary}"
+        }
+      }
+    }
+    stage('Deploy') {
+      steps {
+        script {
+          withEnv(["PRUNE_ENTRIES=${params.PRUNE_ENTRIES ? 'true' : 'false'}"]) {
+            withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+              sh 'bash ci/scripts/apigee-deploy.sh'
+            }
+          }
+        }
+      }
+    }
+    stage('Smoke test') {
+      when { expression { env.KIND == 'proxy' && fileExists("tests/smoke/${env.ARTIFACT_NAME}.sh") } }
+      steps { sh 'bash "tests/smoke/$ARTIFACT_NAME.sh" "$DEPLOY_ENV"' }
+    }
+  }
+  post {
+    success { echo "Released ${env.KIND} ${env.ARTIFACT_NAME} from ${env.WANTED_BRANCH} @ ${env.DEPLOY_COMMIT} to ${env.DEPLOY_ENV}" }
+    always { sh 'rm -f bundle.zip' }
+  }
+}

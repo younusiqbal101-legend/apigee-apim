@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Shared deploy logic for the MANUAL release pipelines (ci/Jenkinsfile.release-prod and ci/Jenkinsfile.release-branch).
+# Everything is read from the files in the current checkout, so whatever is on the branch at build time is what
+# gets deployed (changed files, new policies/resources, new KVM entries ...).
+#
+# Required env:  KIND (proxy|sharedflow|targetserver|kvm)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
+#                GOOGLE_APPLICATION_CREDENTIALS (service-account key file, bound by Jenkins)
+# Optional env:  DEPLOY_SA (proxy/shared flow runtime service account)  PRUNE_ENTRIES (true = delete KVM entries
+#                that are no longer in the file)  APIGEE_API (default https://apigee.googleapis.com/v1)
+#
+# File conventions (relative to the repo root):
+#   proxy        proxies/<name>/apiproxy
+#   sharedflow   sharedflows/<name>/sharedflowbundle
+#   targetserver targetservers/<CONFIG_FOLDER>/<name>.json
+#   kvm          kvms/<CONFIG_FOLDER>/<name>.json
+# CONFIG_FOLDER is the environment name for non-prod deployments and "prod" for production.
+set -euo pipefail
+set +x   # never echo commands: KVM values may be secrets
+
+: "${KIND:?KIND is required}" "${ARTIFACT_NAME:?ARTIFACT_NAME is required}" "${DEPLOY_ORG:?DEPLOY_ORG is required}"
+: "${DEPLOY_ENV:?DEPLOY_ENV is required}" "${CONFIG_FOLDER:?CONFIG_FOLDER is required}"
+APIGEE_API="${APIGEE_API:-https://apigee.googleapis.com/v1}"
+ORG_URL="$APIGEE_API/organizations/$DEPLOY_ORG"
+ENV_URL="$ORG_URL/environments/$DEPLOY_ENV"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+require_file() {
+  [ -e "$1" ] || fail "$1 not found on this branch. Add it (values for environment '$DEPLOY_ENV') and run the pipeline again."
+  if grep -rq 'CHANGE-ME' "$1"; then
+    fail "$1 still contains CHANGE-ME placeholders. Fill in the values for environment '$DEPLOY_ENV', merge, and run again."
+  fi
+}
+
+gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet >/dev/null
+TOKEN=$(gcloud auth print-access-token)
+AUTH=(-H "Authorization: Bearer $TOKEN")
+
+# Waits until a proxy / shared flow revision is READY in the environment.
+wait_ready() {  # $1 = apis|sharedflows  $2 = revision
+  for _ in $(seq 1 60); do
+    STATE=$(curl -sfS "${AUTH[@]}" "$ENV_URL/$1/$ARTIFACT_NAME/revisions/$2/deployments" | jq -r '.state // "PROGRESSING"')
+    echo "deployment state: $STATE"
+    [ "$STATE" = "READY" ] && return 0
+    [ "$STATE" = "ERROR" ] && fail "revision $2 of $ARTIFACT_NAME failed to deploy to $DEPLOY_ENV"
+    sleep 10
+  done
+  fail "timed out waiting for revision $2 of $ARTIFACT_NAME"
+}
+
+sa_param() { [ -n "${DEPLOY_SA:-}" ] && echo "&serviceAccount=$DEPLOY_SA" || true; }
+
+deploy_bundle() {  # $1 = apis|sharedflows  $2 = bundle folder (apiproxy|sharedflowbundle)  $3 = parent dir
+  local coll=$1 folder=$2 dir=$3
+  require_file "$dir/$folder"
+  npx --yes apigeelint@2 -s "$dir/$folder" -f table.js --profile apigeex --excluded BN003 --maxErrors 0
+  rm -f "$WORKSPACE/bundle.zip"
+  (cd "$dir" && zip -qr "$WORKSPACE/bundle.zip" "$folder")
+  REV=$(curl -sfS -X POST "${AUTH[@]}" -F "file=@$WORKSPACE/bundle.zip" "$ORG_URL/$coll?name=$ARTIFACT_NAME&action=import" | jq -r .revision)
+  [ -n "$REV" ] && [ "$REV" != "null" ] || fail "import of $ARTIFACT_NAME returned no revision"
+  echo "Imported $ARTIFACT_NAME revision $REV"
+  curl -sfS -o /dev/null -X POST "${AUTH[@]}" "$ENV_URL/$coll/$ARTIFACT_NAME/revisions/$REV/deployments?override=true$(sa_param)"
+  wait_ready "$coll" "$REV"
+  echo "$ARTIFACT_NAME revision $REV is live in $DEPLOY_ORG/$DEPLOY_ENV"
+}
+
+deploy_targetserver() {
+  local file="targetservers/$CONFIG_FOLDER/$ARTIFACT_NAME.json"
+  require_file "$file"
+  jq -e '.name and .host and .port' "$file" >/dev/null || fail "$file must contain name, host and port"
+  local base="$ENV_URL/targetservers"
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$base/$ARTIFACT_NAME")
+  if [ "$CODE" = "200" ]; then
+    curl -sfS -o /dev/null -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data @"$file" "$base/$ARTIFACT_NAME"
+    echo "target server $ARTIFACT_NAME updated in $DEPLOY_ENV"
+  else
+    curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data @"$file" "$base"
+    echo "target server $ARTIFACT_NAME created in $DEPLOY_ENV"
+  fi
+}
+
+deploy_kvm() {
+  local file="kvms/$CONFIG_FOLDER/$ARTIFACT_NAME.json"
+  require_file "$file"
+  jq -e '.entries | type == "array"' "$file" >/dev/null || fail "$file must contain an entries array"
+  local base="$ENV_URL/keyvaluemaps"
+  local encrypted
+  encrypted=$(jq -r '.encrypted // true' "$file")
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' \
+    --data "$(jq -n --arg n "$ARTIFACT_NAME" --argjson e "$encrypted" '{name:$n, encrypted:$e}')" "$base")
+  echo "create KVM $ARTIFACT_NAME -> $CODE (409 = already exists)"
+
+  # create or update every entry in the file (old and new ones)
+  local added=0 updated=0
+  while read -r e; do
+    KEY=$(jq -r .name <<<"$e")
+    REF=$(jq -r '.valueFrom.secretManager // empty' <<<"$e")
+    if [ -n "$REF" ]; then
+      [[ "$REF" =~ ^projects/([^/]+)/secrets/([^/]+)/versions/([^/]+)$ ]] || fail "entry $KEY: invalid Secret Manager reference"
+      VALUE=$(gcloud secrets versions access "${BASH_REMATCH[3]}" --secret="${BASH_REMATCH[2]}" --project="${BASH_REMATCH[1]}")
+    else
+      VALUE=$(jq -r .value <<<"$e")
+    fi
+    BODY=$(jq -n --arg n "$KEY" --arg v "$VALUE" '{name:$n, value:$v}')
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$ARTIFACT_NAME/entries/$KEY")
+    if [ "$CODE" = "404" ]; then
+      curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$ARTIFACT_NAME/entries"
+      echo "entry $KEY added"; added=$((added + 1))
+    elif [[ "$CODE" =~ ^2 ]]; then
+      echo "entry $KEY updated"; updated=$((updated + 1))
+    else
+      fail "entry $KEY: Apigee returned HTTP $CODE"
+    fi
+  done < <(jq -c '.entries[]' "$file")
+
+  # optional: delete entries that exist in Apigee but are no longer in the file
+  local removed=0
+  if [ "${PRUNE_ENTRIES:-false}" = "true" ]; then
+    local wanted page="" keys
+    wanted=$(jq -r '.entries[].name' "$file")
+    while :; do
+      RESP=$(curl -sfS "${AUTH[@]}" "$base/$ARTIFACT_NAME/entries?pageSize=100${page:+&pageToken=$page}")
+      keys=$(jq -r '.keyValueEntries[]?.name' <<<"$RESP")
+      for k in $keys; do
+        if ! grep -qxF "$k" <<<"$wanted"; then
+          curl -sfS -o /dev/null -X DELETE "${AUTH[@]}" "$base/$ARTIFACT_NAME/entries/$k"
+          echo "entry $k deleted (not in $file)"; removed=$((removed + 1))
+        fi
+      done
+      page=$(jq -r '.nextPageToken // empty' <<<"$RESP")
+      [ -z "$page" ] && break
+    done
+  fi
+  echo "KVM $ARTIFACT_NAME in $DEPLOY_ENV: $added added, $updated updated, $removed deleted"
+}
+
+echo "== $KIND '$ARTIFACT_NAME' -> $DEPLOY_ORG/$DEPLOY_ENV (config folder: $CONFIG_FOLDER) =="
+case "$KIND" in
+  proxy)        deploy_bundle apis apiproxy "proxies/$ARTIFACT_NAME" ;;
+  sharedflow)   deploy_bundle sharedflows sharedflowbundle "sharedflows/$ARTIFACT_NAME" ;;
+  targetserver) deploy_targetserver ;;
+  kvm)          deploy_kvm ;;
+  *)            fail "unknown KIND '$KIND'" ;;
+esac
