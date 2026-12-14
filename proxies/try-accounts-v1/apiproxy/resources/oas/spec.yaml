@@ -1,0 +1,274 @@
+info:
+  title: try API
+  contact:
+    name: Payments API Team
+    email: payments-api@example.com
+  version: 1.0.0
+  description: Manage try API and their contact details for partner channels.
+  x-api-metadata:
+    domain: try
+    apiName: try-accounts
+    ownerTeam: payments
+    consumerType: PARTNER
+    dataClassification: CONFIDENTIAL
+tags:
+  - name: accounts
+    description: try account operations
+paths:
+  /accounts:
+    get:
+      tags:
+        - accounts
+      summary: List accounts
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountList"
+              example:
+                items:
+                  - status: ACTIVE
+                    accountId: ACC-1001
+                    displayName: Jane Doe
+                total: 1
+          description: Page of accounts
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Returns a paginated list of try API visible to the calling partner.
+      operationId: listAccounts
+    post:
+      tags:
+        - accounts
+      summary: Create account
+      security:
+        - oauth2:
+            - accounts.write
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+              example:
+                status: ACTIVE
+                accountId: ACC-1002
+                displayName: John Roe
+          description: Created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Creates a new try account.
+      operationId: createAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountCreate"
+        required: true
+  /accounts/{accountId}:
+    get:
+      tags:
+        - accounts
+      summary: Get account
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+              example:
+                status: ACTIVE
+                accountId: ACC-1001
+                displayName: Jane Doe
+          description: Account
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Returns a single try account by its identifier.
+      operationId: getAccount
+    parameters:
+      - in: path
+        name: accountId
+        schema:
+          type: string
+          maxLength: 32
+        required: true
+openapi: 3.0.3
+servers:
+  - url: https://api.example.com/try-accounts/v1
+security:
+  - oauth2:
+      - accounts.read
+x-backend:
+  host: try-core.internal.example.com
+  name: try-core-backend
+  port: 443
+  basePath: /core/trys
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+    Account:
+      type: object
+      required:
+        - accountId
+        - status
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+        status:
+          enum:
+            - ACTIVE
+            - SUSPENDED
+            - CLOSED
+          type: string
+        accountId:
+          type: string
+          maxLength: 32
+        displayName:
+          type: string
+          maxLength: 120
+    AccountList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+          maxItems: 100
+        total:
+          type: integer
+    AccountCreate:
+      type: object
+      required:
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          maxLength: 120
+  responses:
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Not allowed
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Missing or invalid token
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: Rate limit exceeded
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            accounts.read: Read accounts
+            accounts.write: Create accounts
+          tokenUrl: https://api.example.com/oauth/v1/token
+x-mtls-required: true
