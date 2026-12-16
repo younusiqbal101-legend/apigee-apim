@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-error-handler-v1">
+  <DisplayName>sf-error-handler-v1</DisplayName>
+  <Description>Error framework: resolves errorsystem.errorcode from the error-catalog KVM and returns a standard, localised error object</Description>
+</SharedFlowBundle>

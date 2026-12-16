@@ -3,7 +3,7 @@
 # Everything is read from the files in the current checkout, so whatever is on the branch at build time is what
 # gets deployed (changed files, new policies/resources, new KVM entries ...).
 #
-# Required env:  KIND (proxy|sharedflow|targetserver|kvm)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
+# Required env:  KIND (proxy|sharedflow|targetserver|kvm|errors)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
 #                GOOGLE_APPLICATION_CREDENTIALS (service-account key file, bound by Jenkins)
 # Optional env:  DEPLOY_SA (proxy/shared flow runtime service account)  PRUNE_ENTRIES (true = delete KVM entries
 #                that are no longer in the file)  APIGEE_API (default https://apigee.googleapis.com/v1)
@@ -13,6 +13,7 @@
 #   sharedflow   sharedflows/<name>/sharedflowbundle
 #   targetserver targetservers/<CONFIG_FOLDER>/<name>.json
 #   kvm          kvms/<CONFIG_FOLDER>/<name>.json
+#   errors       errors/sets/<name>.json   (error catalogue set from the portal; same file for every environment)
 # CONFIG_FOLDER is the environment name for non-prod deployments and "prod" for production.
 set -euo pipefail
 set +x   # never echo commands: KVM values may be secrets
@@ -134,11 +135,52 @@ deploy_kvm() {
   echo "KVM $ARTIFACT_NAME in $DEPLOY_ENV: $added added, $updated updated, $removed deleted"
 }
 
+# Error catalogue set: upserts every entry into the environment KVM (key SYSTEM.CODE, value = JSON string read by
+# sharedflows/sf-error-handler-v1) and deletes the keys listed in "remove" (deprecated errors). Other keys in the KVM
+# are left alone, so several sets can share the same KVM.
+deploy_errors() {
+  local file="errors/sets/$ARTIFACT_NAME.json"
+  require_file "$file"
+  jq -e '(.kvm | type == "string") and (.entries | type == "array") and (.remove | type == "array")' "$file" >/dev/null \
+    || fail "$file must contain kvm, entries and remove"
+  local kvm base
+  kvm=$(jq -r .kvm "$file")
+  base="$ENV_URL/keyvaluemaps"
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' \
+    --data "$(jq -n --arg n "$kvm" '{name:$n, encrypted:true}')" "$base")
+  echo "create KVM $kvm -> $CODE (409 = already exists)"
+  local added=0 updated=0 removed=0
+  while read -r e; do
+    KEY=$(jq -r .key <<<"$e")
+    [[ "$KEY" =~ ^[A-Z][A-Z0-9_-]*\.[A-Z0-9][A-Z0-9_-]*$ ]] || fail "invalid error key '$KEY'"
+    BODY=$(jq -c '{name: .key, value: (.value | tojson)}' <<<"$e")
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$kvm/entries/$KEY")
+    if [ "$CODE" = "404" ]; then
+      curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$kvm/entries"
+      echo "error $KEY v$(jq -r .version <<<"$e") added"; added=$((added + 1))
+    elif [[ "$CODE" =~ ^2 ]]; then
+      echo "error $KEY v$(jq -r .version <<<"$e") updated"; updated=$((updated + 1))
+    else
+      fail "error $KEY: Apigee returned HTTP $CODE"
+    fi
+  done < <(jq -c '.entries[]' "$file")
+  for KEY in $(jq -r '.remove[]' "$file"); do
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${AUTH[@]}" "$base/$kvm/entries/$KEY")
+    case "$CODE" in
+      2*) echo "error $KEY removed (deprecated)"; removed=$((removed + 1)) ;;
+      404) echo "error $KEY not present (already removed)" ;;
+      *) fail "removing $KEY: Apigee returned HTTP $CODE" ;;
+    esac
+  done
+  echo "error set $ARTIFACT_NAME -> KVM $kvm in $DEPLOY_ENV: $added added, $updated updated, $removed removed"
+}
+
 echo "== $KIND '$ARTIFACT_NAME' -> $DEPLOY_ORG/$DEPLOY_ENV (config folder: $CONFIG_FOLDER) =="
 case "$KIND" in
   proxy)        deploy_bundle apis apiproxy "proxies/$ARTIFACT_NAME" ;;
   sharedflow)   deploy_bundle sharedflows sharedflowbundle "sharedflows/$ARTIFACT_NAME" ;;
   targetserver) deploy_targetserver ;;
   kvm)          deploy_kvm ;;
+  errors)       deploy_errors ;;
   *)            fail "unknown KIND '$KIND'" ;;
 esac
