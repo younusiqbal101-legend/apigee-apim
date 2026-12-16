@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a missing KVM or entry must never break error handling; the built-in default is used instead.
+     ExpiryTimeInSecs caches entries for 5 minutes, so a new deployment of the catalogue is live within 5 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-ErrfwGetError" mapIdentifier="error-catalog">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="errfw.kvm.error">
+    <Key><Parameter ref="errfw.lookup.key"/></Key>
+  </Get>
+</KeyValueMapOperations>

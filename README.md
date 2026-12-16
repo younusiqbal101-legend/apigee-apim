@@ -5,12 +5,15 @@ Bootstrap this repository with the contents of this folder. The API Developer Po
 
 ```
 ci/                      Jenkinsfile.proxy | .sharedflow | .targetserver | .kvm | .truststore
+                         Jenkinsfile.errors   (error catalogue sets, run by the portal)
                          Jenkinsfile.release-prod | .release-branch   (manual release jobs)
 ci/scripts/              apigee-deploy.sh – shared deploy logic of the manual release jobs
 proxies/<name>/apiproxy  generated proxy bundles (+ README.md per proxy)
 sharedflows/<name>/sharedflowbundle
 targetservers/<env>/<name>.json   production: targetservers/prod/
 kvms/<env>/<name>.json   secret entries hold only Secret Manager references; production: kvms/prod/
+errors/sets/<set>.json   error catalogue sets written by the portal (Error Deployments), deployed into the error-catalog KVM
+errors/catalog/<SYSTEM>/<CODE>.json   one readable file per error (documentation / code review)
 products/<name>.json
 apps/<env>/<app>.json    app metadata – never credentials
 truststore/<env>/*.pem   partner client certificates for northbound mTLS
@@ -23,6 +26,7 @@ Platform shared flows that the portal references (deploy once per environment):
 |---|---|---|
 | `sf-mtls-cert-binding-v1` | Verifies the client certificate fingerprint forwarded by the LB matches the `certFingerprint` app attribute | ✅ included |
 | `sf-logging-v1` | Structured logging to Cloud Logging (MessageLogging) | build per platform standard |
+| `sf-error-handler-v1` | Error framework: SYSTEM.CODE lookup in the error-catalog KVM, defaults, override, language (see portal Guide 10) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |
 | `sf-response-cache-v1` | Response cache keyed by client_id + path | build per platform standard |
 

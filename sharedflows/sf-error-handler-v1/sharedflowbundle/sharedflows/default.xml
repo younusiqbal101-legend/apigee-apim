@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Error framework (managed in the API Developer Portal: Error Catalogue).
+
+  INPUT (set with FlowCallout <Parameters>, or AssignMessage/AssignVariable before the FlowCallout):
+    errfw.input.system       error system, e.g. PAYMENTS                         (required)
+    errfw.input.code         error code, e.g. E1001                              (required)
+    errfw.input.httpStatus   HTTP status to use when overriding the default      (optional)
+    errfw.input.message      error description to use when overriding            (optional)
+    errfw.input.reason       error reason to use when overriding                 (optional)
+    errfw.input.language     language, e.g. en / hi (default: Accept-Language)   (optional)
+    errfw.input.override     true = input values replace the DEFAULT error's values when the code is not in the catalogue
+    errfw.input.details      JSON array/object added as "details"                (optional)
+    errfw.input.raise        true = raise a fault (use in request/response flows); default false = set the response (use in FaultRules)
+
+  LOOKUP (KVM "error-catalog", environment scope, key = SYSTEM.CODE):
+    1. <SYSTEM>.<CODE>   2. <SYSTEM>.DEFAULT   3. GLOBAL.DEFAULT   4. built-in 500 error (KVM missing/unreadable)
+
+  OUTPUT: response status = httpStatusCode of the resolved error, JSON body
+    {"code","system","message","reason","correlationId","details"?}  and variables errfw.result.*
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-ErrfwPrepare</Name></Step>
+  <!-- all three lookups always run (entries are cached for 5 minutes), so a malformed SYSTEM.CODE entry still
+       falls back to SYSTEM.DEFAULT / GLOBAL.DEFAULT -->
+  <Step><Name>KVM-ErrfwGetError</Name></Step>
+  <Step><Name>KVM-ErrfwGetSystemDefault</Name></Step>
+  <Step><Name>KVM-ErrfwGetGlobalDefault</Name></Step>
+  <Step><Name>JS-ErrfwBuildError</Name></Step>
+  <Step>
+    <Name>AM-ErrfwSetResponse</Name>
+    <Condition>errfw.input.raise != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>RF-ErrfwRaise</Name>
+    <Condition>errfw.input.raise = "true"</Condition>
+  </Step>
+</SharedFlow>
