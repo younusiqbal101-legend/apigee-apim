@@ -1,0 +1,23 @@
+{
+  "key": "APIM.API_400_MISSING_PARAMATERS",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "MANDATORY_PARAMATERS_MISSING",
+      "message": "required parameters are missing"
+    }
+  },
+  "errorCode": "API_400_MISSING_PARAMATERS",
+  "errorSystem": "APIM",
+  "httpStatusCode": 400,
+  "defaultLanguage": "en",
+  "proxies": [
+    "try-accounts-v1"
+  ],
+  "tags": [
+    "ACCOUNTS",
+    "ACCOUNT_ENQUIRY",
+    "CREATE_ACCOUNT"
+  ],
+  "apimTask": "APIM-342"
+}
