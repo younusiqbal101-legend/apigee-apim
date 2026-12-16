@@ -3,32 +3,36 @@
  * Keys are SYSTEM.CODE in upper case (the portal stores them the same way), e.g. PAYMENTS.E1001.
  * ES5 only (Apigee JavaScript runtime).
  */
-function str(name) {
-  var v = context.getVariable(name);
-  return v === null || v === undefined ? '' : String(v).trim();
-}
+(function () {
+  "use strict";
 
-function keyPart(v) {
-  // same rule as the portal: letters, digits, _ and - ; upper case
-  return v.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-}
+  function str(name) {
+    var v = context.getVariable(name);
+    return v === null || v === undefined ? "" : String(v).trim();
+  }
 
-/** First language tag of Accept-Language, e.g. "hi-IN,hi;q=0.9,en;q=0.8" -> "hi-in" */
-function preferredLanguage() {
-  var explicit = str('errfw.input.language');
-  if (explicit) return explicit.toLowerCase();
-  var header = str('request.header.Accept-Language');
-  if (!header) return '';
-  var first = header.split(',')[0].split(';')[0].trim();
-  return first === '*' ? '' : first.toLowerCase();
-}
+  function keyPart(v) {
+    // same rule as the portal: letters, digits, _ and - ; upper case
+    return v.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  }
 
-var system = keyPart(str('errfw.input.system'));
-var code = keyPart(str('errfw.input.code'));
+  /** First language tag of Accept-Language, e.g. "hi-IN,hi;q=0.9,en;q=0.8" -> "hi-in" */
+  function preferredLanguage() {
+    var explicit = str("errfw.input.language");
+    if (explicit) return explicit.toLowerCase();
+    var header = str("request.header.Accept-Language");
+    if (!header) return "";
+    var first = header.split(",")[0].split(";")[0].trim();
+    return first === "*" ? "" : first.toLowerCase();
+  }
 
-context.setVariable('errfw.input.system.normalised', system);
-context.setVariable('errfw.input.code.normalised', code);
-context.setVariable('errfw.lookup.key', system && code ? system + '.' + code : '__none__');
-context.setVariable('errfw.lookup.systemDefaultKey', system ? system + '.DEFAULT' : 'GLOBAL.DEFAULT');
-context.setVariable('errfw.lookup.globalDefaultKey', 'GLOBAL.DEFAULT');
-context.setVariable('errfw.lookup.language', preferredLanguage());
+  var system = keyPart(str("errfw.input.system"));
+  var code = keyPart(str("errfw.input.code"));
+
+  context.setVariable("errfw.input.system.normalised", system);
+  context.setVariable("errfw.input.code.normalised", code);
+  context.setVariable("errfw.lookup.key", system && code ? system + "." + code : "__none__");
+  context.setVariable("errfw.lookup.systemDefaultKey", system ? system + ".DEFAULT" : "GLOBAL.DEFAULT");
+  context.setVariable("errfw.lookup.globalDefaultKey", "GLOBAL.DEFAULT");
+  context.setVariable("errfw.lookup.language", preferredLanguage());
+})();
