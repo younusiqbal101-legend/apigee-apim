@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Used from FaultRules / DefaultFaultRule: replaces the current response with the resolved error. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-ErrfwSetResponse">
+  <AssignTo createNew="false" transport="http" type="response"/>
+  <Set>
+    <StatusCode>{errfw.response.status}</StatusCode>
+    <ReasonPhrase>{errfw.response.reasonPhrase}</ReasonPhrase>
+    <Headers>
+      <Header name="X-Correlation-ID">{errfw.result.correlationId}</Header>
+      <Header name="Content-Language">{errfw.result.language}</Header>
+    </Headers>
+    <Payload contentType="application/json">{errfw.response.body}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

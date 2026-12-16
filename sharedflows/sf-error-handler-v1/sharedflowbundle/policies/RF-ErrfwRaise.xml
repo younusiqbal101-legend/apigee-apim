@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Used from request/response flows (errfw.input.raise = true): stops processing and returns the resolved error. -->
+<RaiseFault continueOnError="false" enabled="true" name="RF-ErrfwRaise">
+  <FaultResponse>
+    <Set>
+      <StatusCode>{errfw.response.status}</StatusCode>
+      <ReasonPhrase>{errfw.response.reasonPhrase}</ReasonPhrase>
+      <Headers>
+        <Header name="X-Correlation-ID">{errfw.result.correlationId}</Header>
+        <Header name="Content-Language">{errfw.result.language}</Header>
+      </Headers>
+      <Payload contentType="application/json">{errfw.response.body}</Payload>
+    </Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>
