@@ -10,113 +10,117 @@
  * message, reason) replace the default error's values. A catalogue entry is never overridden.
  * ES5 only (Apigee JavaScript runtime).
  */
-var BUILT_IN = {
-  errorSystem: 'GLOBAL',
-  errorCode: 'INTERNAL_ERROR',
-  httpStatusCode: 500,
-  defaultLanguage: 'en',
-  messages: { en: { reason: 'INTERNAL_ERROR', message: 'An unexpected error occurred. Please try again later.' } }
-};
+(function () {
+  "use strict";
 
-var REASON_PHRASES = {
-  400: 'Bad Request', 401: 'Unauthorized', 402: 'Payment Required', 403: 'Forbidden', 404: 'Not Found',
-  405: 'Method Not Allowed', 406: 'Not Acceptable', 408: 'Request Timeout', 409: 'Conflict', 410: 'Gone',
-  412: 'Precondition Failed', 413: 'Payload Too Large', 415: 'Unsupported Media Type', 422: 'Unprocessable Entity',
-  429: 'Too Many Requests', 500: 'Internal Server Error', 501: 'Not Implemented', 502: 'Bad Gateway',
-  503: 'Service Unavailable', 504: 'Gateway Timeout'
-};
+  var BUILT_IN = {
+    errorSystem: "GLOBAL",
+    errorCode: "INTERNAL_ERROR",
+    httpStatusCode: 500,
+    defaultLanguage: "en",
+    messages: { en: { reason: "INTERNAL_ERROR", message: "An unexpected error occurred. Please try again later." } }
+  };
 
-function str(name) {
-  var v = context.getVariable(name);
-  return v === null || v === undefined ? '' : String(v).trim();
-}
+  var REASON_PHRASES = {
+    400: "Bad Request", 401: "Unauthorized", 402: "Payment Required", 403: "Forbidden", 404: "Not Found",
+    405: "Method Not Allowed", 406: "Not Acceptable", 408: "Request Timeout", 409: "Conflict", 410: "Gone",
+    412: "Precondition Failed", 413: "Payload Too Large", 415: "Unsupported Media Type", 422: "Unprocessable Entity",
+    429: "Too Many Requests", 500: "Internal Server Error", 501: "Not Implemented", 502: "Bad Gateway",
+    503: "Service Unavailable", 504: "Gateway Timeout"
+  };
 
-function parseEntry(raw) {
-  if (!raw) return null;
-  try {
-    var e = JSON.parse(raw);
-    if (e && typeof e === 'object' && e.messages && typeof e.messages === 'object') return e;
-  } catch (ignore) {}
-  context.setVariable('errfw.result.warning', 'Ignored malformed error-catalog entry');
-  return null;
-}
-
-function validStatus(s) {
-  var n = parseInt(s, 10);
-  return n >= 400 && n <= 599 ? n : null;
-}
-
-/** messages[lang] -> messages[base lang] -> messages[defaultLanguage] -> messages.en -> first entry */
-function pickMessage(entry, lang) {
-  var m = entry.messages;
-  var candidates = [lang, lang ? lang.split('-')[0] : '', entry.defaultLanguage, 'en'];
-  for (var i = 0; i < candidates.length; i++) {
-    var c = candidates[i];
-    if (c && m[c]) return { language: c, text: m[c] };
+  function str(name) {
+    var v = context.getVariable(name);
+    return v === null || v === undefined ? "" : String(v).trim();
   }
-  for (var k in m) {
-    if (m.hasOwnProperty(k)) return { language: k, text: m[k] };
+
+  function parseEntry(raw) {
+    if (!raw) return null;
+    try {
+      var e = JSON.parse(raw);
+      if (e && typeof e === "object" && e.messages && typeof e.messages === "object") return e;
+    } catch (ignore) {}
+    context.setVariable("errfw.result.warning", "Ignored malformed error-catalog entry");
+    return null;
   }
-  return { language: 'en', text: { reason: '', message: '' } };
-}
 
-var source = 'CATALOG';
-var entry = parseEntry(str('errfw.kvm.error'));
-if (!entry) { source = 'SYSTEM_DEFAULT'; entry = parseEntry(str('errfw.kvm.systemDefault')); }
-if (!entry) { source = 'GLOBAL_DEFAULT'; entry = parseEntry(str('errfw.kvm.globalDefault')); }
-if (!entry) { source = 'BUILT_IN'; entry = BUILT_IN; }
-
-var lang = str('errfw.lookup.language');
-var picked = pickMessage(entry, lang);
-
-var result = {
-  code: String(entry.errorCode || 'INTERNAL_ERROR'),
-  system: String(entry.errorSystem || 'GLOBAL'),
-  status: validStatus(entry.httpStatusCode) || 500,
-  message: String(picked.text.message || ''),
-  reason: String(picked.text.reason || '')
-};
-
-var overridden = false;
-if (source !== 'CATALOG' && str('errfw.input.override').toLowerCase() === 'true') {
-  var inCode = str('errfw.input.code.normalised');
-  var inSystem = str('errfw.input.system.normalised');
-  var inStatus = validStatus(str('errfw.input.httpStatus'));
-  var inMessage = str('errfw.input.message');
-  var inReason = str('errfw.input.reason');
-  if (inCode) { result.code = inCode; overridden = true; }
-  if (inSystem) { result.system = inSystem; }
-  if (inStatus) { result.status = inStatus; overridden = true; }
-  if (inMessage) { result.message = inMessage; overridden = true; }
-  if (inReason) { result.reason = inReason; overridden = true; }
-}
-
-var correlationId = str('request.header.X-Correlation-ID') || str('messageid');
-var body = {
-  code: result.code,
-  system: result.system,
-  message: result.message,
-  reason: result.reason,
-  correlationId: correlationId
-};
-
-var details = str('errfw.input.details');
-if (details) {
-  try {
-    var d = JSON.parse(details);
-    body.details = Object.prototype.toString.call(d) === '[object Array]' ? d : [d];
-  } catch (ignore) {
-    body.details = [{ issue: details }];
+  function validStatus(s) {
+    var n = parseInt(s, 10);
+    return n >= 400 && n <= 599 ? n : null;
   }
-}
 
-context.setVariable('errfw.response.status', String(result.status));
-context.setVariable('errfw.response.reasonPhrase', REASON_PHRASES[result.status] || (result.status >= 500 ? 'Server Error' : 'Client Error'));
-context.setVariable('errfw.response.body', JSON.stringify(body));
-context.setVariable('errfw.result.source', source);
-context.setVariable('errfw.result.overridden', String(overridden));
-context.setVariable('errfw.result.code', result.code);
-context.setVariable('errfw.result.system', result.system);
-context.setVariable('errfw.result.language', picked.language);
-context.setVariable('errfw.result.correlationId', correlationId);
-context.setVariable('errfw.result.version', entry.version === undefined ? '' : String(entry.version));
+  /** messages[lang] -> messages[base lang] -> messages[defaultLanguage] -> messages.en -> first entry */
+  function pickMessage(entry, lang) {
+    var m = entry.messages;
+    var candidates = [lang, lang ? lang.split("-")[0] : "", entry.defaultLanguage, "en"];
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i];
+      if (c && m[c]) return { language: c, text: m[c] };
+    }
+    for (var k in m) {
+      if (m.hasOwnProperty(k)) return { language: k, text: m[k] };
+    }
+    return { language: "en", text: { reason: "", message: "" } };
+  }
+
+  var source = "CATALOG";
+  var entry = parseEntry(str("errfw.kvm.error"));
+  if (!entry) { source = "SYSTEM_DEFAULT"; entry = parseEntry(str("errfw.kvm.systemDefault")); }
+  if (!entry) { source = "GLOBAL_DEFAULT"; entry = parseEntry(str("errfw.kvm.globalDefault")); }
+  if (!entry) { source = "BUILT_IN"; entry = BUILT_IN; }
+
+  var lang = str("errfw.lookup.language");
+  var picked = pickMessage(entry, lang);
+
+  var result = {
+    code: String(entry.errorCode || "INTERNAL_ERROR"),
+    system: String(entry.errorSystem || "GLOBAL"),
+    status: validStatus(entry.httpStatusCode) || 500,
+    message: String(picked.text.message || ""),
+    reason: String(picked.text.reason || "")
+  };
+
+  var overridden = false;
+  if (source !== "CATALOG" && str("errfw.input.override").toLowerCase() === "true") {
+    var inCode = str("errfw.input.code.normalised");
+    var inSystem = str("errfw.input.system.normalised");
+    var inStatus = validStatus(str("errfw.input.httpStatus"));
+    var inMessage = str("errfw.input.message");
+    var inReason = str("errfw.input.reason");
+    if (inCode) { result.code = inCode; overridden = true; }
+    if (inSystem) { result.system = inSystem; }
+    if (inStatus) { result.status = inStatus; overridden = true; }
+    if (inMessage) { result.message = inMessage; overridden = true; }
+    if (inReason) { result.reason = inReason; overridden = true; }
+  }
+
+  var correlationId = str("request.header.X-Correlation-ID") || str("messageid");
+  var body = {
+    code: result.code,
+    system: result.system,
+    message: result.message,
+    reason: result.reason,
+    correlationId: correlationId
+  };
+
+  var details = str("errfw.input.details");
+  if (details) {
+    try {
+      var d = JSON.parse(details);
+      body.details = Object.prototype.toString.call(d) === "[object Array]" ? d : [d];
+    } catch (ignore) {
+      body.details = [{ issue: details }];
+    }
+  }
+
+  context.setVariable("errfw.response.status", String(result.status));
+  context.setVariable("errfw.response.reasonPhrase", REASON_PHRASES[result.status] || (result.status >= 500 ? "Server Error" : "Client Error"));
+  context.setVariable("errfw.response.body", JSON.stringify(body));
+  context.setVariable("errfw.result.source", source);
+  context.setVariable("errfw.result.overridden", String(overridden));
+  context.setVariable("errfw.result.code", result.code);
+  context.setVariable("errfw.result.system", result.system);
+  context.setVariable("errfw.result.language", picked.language);
+  context.setVariable("errfw.result.correlationId", correlationId);
+  context.setVariable("errfw.result.version", entry.version === undefined ? "" : String(entry.version));
+})();
