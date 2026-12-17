@@ -3,11 +3,16 @@
  *
  * KVM value (written by the portal deployment pipeline):
  *   {"errorSystem":"PAYMENTS","errorCode":"E1001","httpStatusCode":404,"defaultLanguage":"en",
- *    "messages":{"en":{"reason":"PAYMENT_NOT_FOUND","message":"The payment does not exist."},"hi":{...}},"version":3}
+ *    "messages":{"en":{"reason":"PAYMENT_NOT_FOUND","message":"The payment does not exist."},"hi":{...}},
+ *    "returnActualCode":false,"returnActualMessage":false,"version":3}
  *
  * Resolution: SYSTEM.CODE -> SYSTEM.DEFAULT -> GLOBAL.DEFAULT -> built-in 500.
  * When the code is NOT in the catalogue and errfw.input.override = true, the input values (code, httpStatus,
  * message, reason) replace the default error's values. A catalogue entry is never overridden.
+ * Per resolved entry (also SYSTEM.DEFAULT / GLOBAL.DEFAULT, never the built-in error):
+ *   returnActualCode    = true -> "code" is the error code passed in errfw.input.code (as passed, e.g. a backend code)
+ *   returnActualMessage = true -> "message" is the description passed in errfw.input.message (if one was passed)
+ * Missing flags (entries deployed before they existed) mean false.
  * ES5 only (Apigee JavaScript runtime).
  */
 (function () {
@@ -43,6 +48,13 @@
     context.setVariable("errfw.result.warning", "Ignored malformed error-catalog entry");
     return null;
   }
+
+  function isTrue(v) {
+    return v === true || String(v).toLowerCase() === "true";
+  }
+
+  /** Passed-through descriptions come from backends: keep the response bounded. */
+  var MAX_ACTUAL_MESSAGE = 1000;
 
   function validStatus(s) {
     var n = parseInt(s, 10);
@@ -94,6 +106,19 @@
     if (inReason) { result.reason = inReason; overridden = true; }
   }
 
+  // configured per error in the catalogue: pass the caller's (e.g. backend's) code / description through to the consumer
+  var actualCode = false;
+  var actualMessage = false;
+  if (source !== "BUILT_IN") {
+    var passedCode = str("errfw.input.code");
+    var passedMessage = str("errfw.input.message");
+    if (isTrue(entry.returnActualCode) && passedCode) { result.code = passedCode; actualCode = true; }
+    if (isTrue(entry.returnActualMessage) && passedMessage) {
+      result.message = passedMessage.length > MAX_ACTUAL_MESSAGE ? passedMessage.substring(0, MAX_ACTUAL_MESSAGE) : passedMessage;
+      actualMessage = true;
+    }
+  }
+
   var correlationId = str("request.header.X-Correlation-ID") || str("messageid");
   var body = {
     code: result.code,
@@ -118,6 +143,8 @@
   context.setVariable("errfw.response.body", JSON.stringify(body));
   context.setVariable("errfw.result.source", source);
   context.setVariable("errfw.result.overridden", String(overridden));
+  context.setVariable("errfw.result.actualCode", String(actualCode));
+  context.setVariable("errfw.result.actualMessage", String(actualMessage));
   context.setVariable("errfw.result.code", result.code);
   context.setVariable("errfw.result.system", result.system);
   context.setVariable("errfw.result.language", picked.language);
