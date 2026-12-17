@@ -1,0 +1,13 @@
+{
+  "appName": "try",
+  "kind": "APP_GROUP",
+  "owner": "apis",
+  "consumerName": "try-api",
+  "apiProducts": [
+    "try-accounts-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "PARTNER",
+    "certFingerprint": "C0:73:9B:76:0A:CB:3F:FE:7E:5D:EF:67:A1:DC:28:A7:0F:3D:96:5C:4E:D2:CA:54:94:73:8E:35:51:44:59:4D"
+  }
+}

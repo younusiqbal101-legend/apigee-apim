@@ -1,0 +1,61 @@
+{
+  "name": "try-accounts-v1-product",
+  "displayName": "try API v1",
+  "description": "try API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "accounts.read",
+    "accounts.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "PARTNER"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "try-accounts-v1",
+        "operations": [
+          {
+            "resource": "/accounts",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "try-accounts-v1",
+        "operations": [
+          {
+            "resource": "/accounts/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

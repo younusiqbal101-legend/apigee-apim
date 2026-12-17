@@ -1,0 +1,10 @@
+{
+  "name": "FW-Quota-Configs",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "try-accounts-v1",
+      "value": "{\"quota\":{\"allow\":1000,\"interval\":1,\"timeunit\":\"minute\"}}"
+    }
+  ]
+}

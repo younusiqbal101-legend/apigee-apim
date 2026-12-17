@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RaiseFault continueOnError="false" enabled="true" name="RF-PayloadTooLarge">
+  <FaultResponse>
+    <Set>
+      <StatusCode>413</StatusCode>
+      <ReasonPhrase>Payload Too Large</ReasonPhrase>
+      <Payload contentType="application/json">{"code":"PAYLOAD_TOO_LARGE","message":"Request payload exceeds the allowed size","correlationId":"{request.header.X-Correlation-ID}"}</Payload>
+    </Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>
