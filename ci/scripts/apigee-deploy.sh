@@ -54,7 +54,7 @@ sa_param() { [ -n "${DEPLOY_SA:-}" ] && echo "&serviceAccount=$DEPLOY_SA" || tru
 deploy_bundle() {  # $1 = apis|sharedflows  $2 = bundle folder (apiproxy|sharedflowbundle)  $3 = parent dir
   local coll=$1 folder=$2 dir=$3
   require_file "$dir/$folder"
-  npx --yes apigeelint@2 -s "$dir/$folder" -f table.js --profile apigeex --excluded BN003 --maxErrors 0
+  npx --yes apigeelint@2 -s "$dir/$folder" -f table.js --profile apigeex --excluded BN003   # exits non-zero on any lint error
   rm -f "$WORKSPACE/bundle.zip"
   (cd "$dir" && zip -qr "$WORKSPACE/bundle.zip" "$folder")
   REV=$(curl -sfS -X POST "${AUTH[@]}" -F "file=@$WORKSPACE/bundle.zip" "$ORG_URL/$coll?name=$ARTIFACT_NAME&action=import" | jq -r .revision)
