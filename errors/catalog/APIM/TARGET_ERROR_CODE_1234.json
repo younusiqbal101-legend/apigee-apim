@@ -1,0 +1,21 @@
+{
+  "key": "APIM.TARGET_ERROR_CODE_1234",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "TARGET_ERROR",
+      "message": "target system returning error"
+    }
+  },
+  "errorCode": "TARGET_ERROR_CODE_1234",
+  "errorSystem": "APIM",
+  "httpStatusCode": 400,
+  "defaultLanguage": "en",
+  "returnActualCode": true,
+  "returnActualMessage": true,
+  "proxies": [
+    "try-accounts-v1"
+  ],
+  "tags": [],
+  "apimTask": "APIM-342"
+}
