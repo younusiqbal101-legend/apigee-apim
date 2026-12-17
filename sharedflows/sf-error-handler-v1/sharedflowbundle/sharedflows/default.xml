@@ -4,9 +4,10 @@
 
   INPUT (set with FlowCallout <Parameters>, or AssignMessage/AssignVariable before the FlowCallout):
     errfw.input.system       error system, e.g. PAYMENTS                         (required)
-    errfw.input.code         error code, e.g. E1001                              (required)
+    errfw.input.code         error code, e.g. E1001 or the backend's error code  (required)
     errfw.input.httpStatus   HTTP status to use when overriding the default      (optional)
-    errfw.input.message      error description to use when overriding            (optional)
+    errfw.input.message      error description, e.g. the backend's description;  (optional)
+                             used when overriding or when the error has returnActualMessage
     errfw.input.reason       error reason to use when overriding                 (optional)
     errfw.input.language     language, e.g. en / hi (default: Accept-Language)   (optional)
     errfw.input.override     true = input values replace the DEFAULT error's values when the code is not in the catalogue
@@ -18,6 +19,8 @@
 
   OUTPUT: response status = httpStatusCode of the resolved error, JSON body
     {"code","system","message","reason","correlationId","details"?}  and variables errfw.result.*
+  PASS-THROUGH (set per error in the portal, stored in the KVM value): returnActualCode = true returns the passed
+    errfw.input.code as "code"; returnActualMessage = true returns the passed errfw.input.message as "message".
 -->
 <SharedFlow name="default">
   <Step><Name>JS-ErrfwPrepare</Name></Step>
