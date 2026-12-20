@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Limit, interval and unit come from JS-TrafficResolve (override → default). continueOnError: a violation sets
+     ratelimit.Q-TrafficProduct.failed and JS-TrafficCheckQuota raises TRAFFIC.QUOTA_PRODUCT.
+     Counter key must stay stable: changing its format resets every consumer's counter (breaking change → v2). -->
+<Quota continueOnError="true" enabled="true" name="Q-TrafficProduct" type="calendar">
+  <Allow count="1" countRef="traffic.product.quota.limit"/>
+  <Interval ref="traffic.product.quota.interval">1</Interval>
+  <TimeUnit ref="traffic.product.quota.unit">minute</TimeUnit>
+  <StartTime>2024-01-01 00:00:00</StartTime>
+  <Identifier ref="traffic.product.counterKey"/>
+  <Distributed>true</Distributed>
+  <Synchronous>true</Synchronous>
+</Quota>

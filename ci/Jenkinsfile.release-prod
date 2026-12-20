@@ -5,10 +5,10 @@
 //    The job cannot be pointed at another branch: the build fails if the checked-out branch is not the default
 //    branch or is not its latest commit.
 //  - Works for every artifact kind. The kind and the artifact come from the job name:
-//      apigee-<kind>-<artifact>-prod     kind = proxy | sharedflow | targetserver | kvm | errors
+//      apigee-<kind>-<artifact>-prod     kind = proxy | sharedflow | targetserver | kvm | errors | traffic
 //    Files are read from the checkout at build time (see ci/scripts/apigee-deploy.sh), so edited and newly added
 //    files are always included. Target servers and KVMs use targetservers/prod/ and kvms/prod/; error sets use
-//    errors/sets/<artifact>.json (the same file for every environment).
+//    errors/sets/<artifact>.json and traffic/sets/<artifact>.json (the same file for every environment).
 //
 // Job parameters (set by the portal): APIGEE_ORG, PROXY_SERVICE_ACCOUNT, GIT_CREDENTIALS_ID, PRUNE_ENTRIES (kvm only)
 //
@@ -24,7 +24,7 @@
 
 @NonCPS
 def parseJobName(String name) {
-  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|errors)-(.+)-prod$/
+  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|errors|traffic)-(.+)-prod$/
   return m.matches() ? [m.group(1), m.group(2)] : null
 }
 

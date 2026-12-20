@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Traffic & Consumption framework (F4), managed in the API Developer Portal (Traffic & consumption).
+  Called by a FlowCallout at the start of EVERY conditional (operation) flow, after authentication
+  (VerifyAPIKey / OAuthV2 set client_id and apiproduct.name).
+
+  INPUT (FlowCallout <Parameters>, inserted by the portal generator):
+    traffic.input.operation     operationId of the flow, e.g. searchOrders                  (required for resource limits)
+    traffic.input.backendSpike  backend protection rate used when X.<proxy> has none, e.g. 100ps (optional)
+
+  KVM "traffic-limits" (environment scope, cached 5 minutes):
+    C.<client_id>   overrides of one consumer: {"product":{<product>:{quota,spike,validFrom,validTo}},
+                                                "proxy":{<proxy>:{…}}, "resource":{"<proxy>:<operationId>":{…}}}
+    X.<proxy>       {"backend":{"spike"}, "proxy":{"default","ceiling"}, "resource":{<operationId>:{"default","ceiling"}}}
+
+  PER LEVEL (product, proxy, resource): consumer override inside its validity window → default → no limit.
+    product default = the API product's quota (apiproduct.developer.quota.*) + product attribute traffic.spike
+  All levels apply together; the first exhausted limit fails. A quota of 0 suspends the consumer.
+  Counter keys: <client_id>:<product> · <client_id>:<proxy> · <client_id>:<proxy>:<operationId>
+
+  ERRORS through sf-error-handler-v1 (system TRAFFIC): SUSPENDED 403, SPIKE 429, QUOTA_PRODUCT / QUOTA_PROXY /
+  QUOTA_RESOURCE 429. OUTPUT: traffic.<level>.* , traffic.headers.limit / remaining / reset / retryAfter (the proxy
+  adds X-RateLimit-* and Retry-After), traffic.result.code / level / source (for logging, F5).
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-TrafficPrepare</Name></Step>
+  <Step><Name>KVM-TrafficGetConsumer</Name><Condition>traffic.kvm.consumerKey != null</Condition></Step>
+  <Step><Name>KVM-TrafficGetProxy</Name></Step>
+  <Step><Name>JS-TrafficResolve</Name></Step>
+  <!-- suspended consumer: 403 TRAFFIC.SUSPENDED -->
+  <Step><Name>FC-TrafficRaise</Name><Condition>traffic.result.raise = "true"</Condition></Step>
+
+  <!-- spike arrest: backend protection first, then the consumer's levels -->
+  <Step><Name>SA-TrafficBackend</Name><Condition>traffic.backend.enforce = "true"</Condition></Step>
+  <Step><Name>SA-TrafficProduct</Name><Condition>traffic.product.spike.enforce = "true"</Condition></Step>
+  <Step><Name>SA-TrafficProxy</Name><Condition>traffic.proxy.spike.enforce = "true"</Condition></Step>
+  <Step><Name>SA-TrafficResource</Name><Condition>traffic.resource.spike.enforce = "true"</Condition></Step>
+  <Step><Name>JS-TrafficCheckSpike</Name></Step>
+  <Step><Name>FC-TrafficRaise</Name><Condition>traffic.result.raise = "true"</Condition></Step>
+
+  <!-- quotas -->
+  <Step><Name>Q-TrafficProduct</Name><Condition>traffic.product.quota.enforce = "true"</Condition></Step>
+  <Step><Name>Q-TrafficProxy</Name><Condition>traffic.proxy.quota.enforce = "true"</Condition></Step>
+  <Step><Name>Q-TrafficResource</Name><Condition>traffic.resource.quota.enforce = "true"</Condition></Step>
+  <Step><Name>JS-TrafficCheckQuota</Name></Step>
+  <Step><Name>FC-TrafficRaise</Name><Condition>traffic.result.raise = "true"</Condition></Step>
+</SharedFlow>

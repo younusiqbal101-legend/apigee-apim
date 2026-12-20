@@ -3,7 +3,7 @@
 # Everything is read from the files in the current checkout, so whatever is on the branch at build time is what
 # gets deployed (changed files, new policies/resources, new KVM entries ...).
 #
-# Required env:  KIND (proxy|sharedflow|targetserver|kvm|errors)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
+# Required env:  KIND (proxy|sharedflow|targetserver|kvm|errors|traffic)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
 #                GOOGLE_APPLICATION_CREDENTIALS (service-account key file, bound by Jenkins)
 # Optional env:  DEPLOY_SA (proxy/shared flow runtime service account)  PRUNE_ENTRIES (true = delete KVM entries
 #                that are no longer in the file)  APIGEE_API (default https://apigee.googleapis.com/v1)
@@ -14,6 +14,7 @@
 #   targetserver targetservers/<CONFIG_FOLDER>/<name>.json
 #   kvm          kvms/<CONFIG_FOLDER>/<name>.json
 #   errors       errors/sets/<name>.json   (error catalogue set from the portal; same file for every environment)
+#   traffic      traffic/sets/<name>.json  (traffic limit set from the portal, F4; same file for every environment)
 # CONFIG_FOLDER is the environment name for non-prod deployments and "prod" for production.
 set -euo pipefail
 set +x   # never echo commands: KVM values may be secrets
@@ -175,6 +176,66 @@ deploy_errors() {
   echo "error set $ARTIFACT_NAME -> KVM $kvm in $DEPLOY_ENV: $added added, $updated updated, $removed removed"
 }
 
+# Traffic limit set (F4): KVM entries read by sharedflows/sf-traffic-policy-v1.
+#   entries     C.<client_id> (all limits of one consumer app) and X.<proxy> (defaults, ceilings, backend rate) – upserted
+#   appLookups  the same consumer value for every approved key of the app found in DEPLOY_ORG (production in its own
+#               org has other client IDs than the portal knows); a missing app is reported, not fatal
+#   remove      C.<client_id> of revoked keys and of apps without limits – deleted
+# Other keys are left alone, so sets for different consumers / proxies share the KVM.
+deploy_traffic() {
+  local file="traffic/sets/$ARTIFACT_NAME.json"
+  require_file "$file"
+  jq -e '(.kvm | type == "string") and (.entries | type == "array") and (.remove | type == "array")' "$file" >/dev/null \
+    || fail "$file must contain kvm, entries and remove"
+  local kvm base
+  kvm=$(jq -r .kvm "$file")
+  base="$ENV_URL/keyvaluemaps"
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' \
+    --data "$(jq -n --arg n "$kvm" '{name:$n, encrypted:true}')" "$base")
+  echo "create KVM $kvm -> $CODE (409 = already exists)"
+  local written="" added=0 updated=0 removed=0
+  put_entry() {  # $1 = key  $2 = value object (JSON)
+    [[ "$1" =~ ^[CX]\.[A-Za-z0-9._-]+$ ]] || fail "invalid traffic key '$1'"
+    BODY=$(jq -cn --arg k "$1" --argjson v "$2" '{name: $k, value: ($v | tojson)}')
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$kvm/entries/$1")
+    if [ "$CODE" = "404" ]; then
+      curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$base/$kvm/entries"
+      echo "$1 (version $(jq -r .version <<<"$2")) added"; added=$((added + 1))
+    elif [[ "$CODE" =~ ^2 ]]; then
+      echo "$1 (version $(jq -r .version <<<"$2")) updated"; updated=$((updated + 1))
+    else
+      fail "$1: Apigee returned HTTP $CODE"
+    fi
+    written="$written $1 "
+  }
+  while read -r e; do
+    put_entry "$(jq -r .key <<<"$e")" "$(jq -c .value <<<"$e")"
+  done < <(jq -c '.entries[]' "$file")
+  local remove_list
+  remove_list=" $(jq -r '.remove[]' "$file" | tr '\n' ' ') "
+  while read -r l; do
+    [ -n "$l" ] || continue
+    APP=$(jq -r .app <<<"$l"); KIND_=$(jq -r .owner.kind <<<"$l"); OWNER=$(jq -r .owner.id <<<"$l")
+    if [ "$KIND_" = "APP_GROUP" ]; then URL="$ORG_URL/appgroups/$OWNER/apps/$APP"; else URL="$ORG_URL/developers/$(jq -rn --arg e "$OWNER" '$e|@uri')/apps/$APP"; fi
+    RESP=$(curl -s -w '\n%{http_code}' "${AUTH[@]}" "$URL")
+    CODE=$(tail -n1 <<<"$RESP")
+    if [ "$CODE" != "200" ]; then echo "app $APP not found in $DEPLOY_ORG (HTTP $CODE) – only the listed keys are written"; continue; fi
+    for KEY in $(sed '$d' <<<"$RESP" | jq -r '.credentials[]? | select(.status == "approved") | .consumerKey'); do
+      case "$written$remove_list" in *" C.$KEY "*) continue ;; esac
+      put_entry "C.$KEY" "$(jq -c .value <<<"$l")"
+    done
+  done < <(jq -c '.appLookups[]?' "$file")
+  for KEY in $(jq -r '.remove[]' "$file"); do
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${AUTH[@]}" "$base/$kvm/entries/$KEY")
+    case "$CODE" in
+      2*) echo "$KEY removed"; removed=$((removed + 1)) ;;
+      404) echo "$KEY not present (already removed)" ;;
+      *) fail "removing $KEY: Apigee returned HTTP $CODE" ;;
+    esac
+  done
+  echo "traffic set $ARTIFACT_NAME -> KVM $kvm in $DEPLOY_ENV: $added added, $updated updated, $removed removed (live within 5 minutes)"
+}
+
 echo "== $KIND '$ARTIFACT_NAME' -> $DEPLOY_ORG/$DEPLOY_ENV (config folder: $CONFIG_FOLDER) =="
 case "$KIND" in
   proxy)        deploy_bundle apis apiproxy "proxies/$ARTIFACT_NAME" ;;
@@ -182,5 +243,6 @@ case "$KIND" in
   targetserver) deploy_targetserver ;;
   kvm)          deploy_kvm ;;
   errors)       deploy_errors ;;
+  traffic)      deploy_traffic ;;
   *)            fail "unknown KIND '$KIND'" ;;
 esac

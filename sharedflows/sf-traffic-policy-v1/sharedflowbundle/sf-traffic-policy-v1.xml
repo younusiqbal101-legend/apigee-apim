@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-traffic-policy-v1">
+  <DisplayName>sf-traffic-policy-v1</DisplayName>
+  <Description>Traffic framework (F4): backend protection plus per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM</Description>
+</SharedFlowBundle>
