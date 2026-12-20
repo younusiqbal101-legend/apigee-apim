@@ -210,7 +210,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" metric.label.\"apiName\"=\"logistics-v1\"",
+                    "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" resource.type=\"global\" metric.label.\"apiName\"=\"logistics-v1\"",
                     "aggregation": {
                       "alignmentPeriod": "60s",
                       "perSeriesAligner": "ALIGN_RATE",

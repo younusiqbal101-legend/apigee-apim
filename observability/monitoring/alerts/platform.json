@@ -11,7 +11,7 @@
         {
           "displayName": "AUTH errors per second",
           "conditionThreshold": {
-            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"AUTH\"",
+            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND resource.type=\"global\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"AUTH\"",
             "aggregations": [
               {
                 "alignmentPeriod": "60s",
@@ -49,7 +49,7 @@
         {
           "displayName": "TRAFFIC rejections per second",
           "conditionThreshold": {
-            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"TRAFFIC\"",
+            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND resource.type=\"global\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"TRAFFIC\"",
             "aggregations": [
               {
                 "alignmentPeriod": "60s",
