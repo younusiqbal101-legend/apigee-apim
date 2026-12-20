@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-Traffic-releaseReservation">
+  <SharedFlowBundle>sf-traffic-policy-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="traffic.input.operation">releaseReservation</Parameter>
+    <Parameter name="traffic.input.backendSpike">30ps</Parameter>
+  </Parameters>
+</FlowCallout>
