@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a missing KVM or entry means "no override / no default"; the API product quota still applies.
+     ExpiryTimeInSecs caches entries for 5 minutes, so a new limit set is live within 5 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-TrafficGetConsumer" mapIdentifier="traffic-limits">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="traffic.kvm.consumer">
+    <Key><Parameter ref="traffic.kvm.consumerKey"/></Key>
+  </Get>
+</KeyValueMapOperations>

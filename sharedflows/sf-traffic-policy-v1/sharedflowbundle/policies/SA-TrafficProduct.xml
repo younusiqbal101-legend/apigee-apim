@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a violation sets ratelimit.SA-TrafficProduct.failed; JS-TrafficCheckSpike raises TRAFFIC.SPIKE -->
+<SpikeArrest continueOnError="true" enabled="true" name="SA-TrafficProduct">
+  <Identifier ref="traffic.product.counterKey"/>
+  <Rate ref="traffic.product.spike.rate">1000ps</Rate>
+  <UseEffectiveCount>true</UseEffectiveCount>
+</SpikeArrest>

@@ -1,0 +1,39 @@
+// Traffic limits pipeline (F4, run by the API Developer Portal for non-production environments).
+// Job name: apigee-traffic-<set>, e.g. apigee-traffic-consumer-partner-inc-orders, apigee-traffic-proxy-orders-v1,
+//           apigee-traffic-product-orders-v1-product, apigee-traffic-task-apim-1234, apigee-traffic-all (full export)
+// Reads traffic/sets/<set>.json from the latest commit of BRANCH and writes C.<client_id> / X.<proxy> into the environment
+// KVM traffic-limits (ci/scripts/apigee-deploy.sh, kind "traffic"). Production uses apigee-traffic-<set>-prod (Jenkinsfile.release-prod).
+// Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= set name)
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 20, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Checkout latest') {
+      steps {
+        script {
+          deleteDir()
+          def scmVars = checkout scm
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          def target = (params.APIGEE_ENV ?: '').trim()
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (!target) error 'APIGEE_ENV is required'
+          if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+            error "Production is deployed only by apigee-traffic-${params.ARTIFACT_NAME}-prod from the default branch"
+          }
+          currentBuild.description = "traffic ${params.ARTIFACT_NAME} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
+        }
+      }
+    }
+    stage('Deploy traffic limit set') {
+      steps {
+        withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+          sh '''
+            KIND=traffic DEPLOY_ENV="$APIGEE_ENV" DEPLOY_ORG="$APIGEE_ORG" CONFIG_FOLDER="$APIGEE_ENV" \
+              bash ci/scripts/apigee-deploy.sh
+          '''
+        }
+      }
+    }
+  }
+}
