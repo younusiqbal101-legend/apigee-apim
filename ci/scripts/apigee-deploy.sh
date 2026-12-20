@@ -315,14 +315,26 @@ deploy_observability() {
     echo "trace config: Cloud Trace, sampling $rate"
   }
 
+  # Google API write (Cloud Logging / Monitoring) that shows Google's own error message on failure instead of only
+  # "curl: (22) ... error: 400". The bodies sent here hold no secrets. $1 = method, $2 = URL, $3 = JSON body
+  gapi() {
+    local out code; out=$(mktemp)
+    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$1" "${AUTH[@]}" -H 'Content-Type: application/json' --data "$3" "$2") || { rm -f "$out"; fail "$1 $2: request failed"; }
+    if [ "$code" -ge 300 ]; then
+      local msg; msg=$(jq -r '.error.message // .' "$out" 2>/dev/null || head -c 2000 "$out"); rm -f "$out"
+      fail "$1 $2 -> HTTP $code: $msg"
+    fi
+    rm -f "$out"
+  }
+
   obs_log_metrics() {
     local file="observability/logging/metrics.json"
     require_file "$file"
     while read -r m; do
       local name; name=$(jq -r .name <<<"$m")
       CODE=$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$logapi/projects/$project/metrics/$name")
-      if [ "$CODE" = "404" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$m" "$logapi/projects/$project/metrics"; echo "log metric $name created"
-      elif [ "$CODE" = "200" ]; then curl -sfS -o /dev/null -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data "$m" "$logapi/projects/$project/metrics/$name"; echo "log metric $name updated"
+      if [ "$CODE" = "404" ]; then gapi POST "$logapi/projects/$project/metrics" "$m"; echo "log metric $name created"
+      elif [ "$CODE" = "200" ]; then gapi PUT "$logapi/projects/$project/metrics/$name" "$m"; echo "log metric $name updated"
       else fail "log metric $name: Cloud Logging returned HTTP $CODE (the Jenkins SA needs roles/logging.configWriter)"; fi
     done < <(render "$file" | jq -c '.metrics[]')
   }
@@ -334,8 +346,8 @@ deploy_observability() {
     while read -r p; do
       local dn name; dn=$(jq -r .displayName <<<"$p")
       name=$(jq -r --arg dn "$dn" 'map(select(.displayName == $dn))[0].name // empty' <<<"$policies_cache")
-      if [ -z "$name" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$p" "$mon/v3/projects/$project/alertPolicies"; echo "alert '$dn' created"
-      else curl -sfS -o /dev/null -X PATCH "${AUTH[@]}" -H 'Content-Type: application/json' --data "$(jq -c --arg n "$name" '. + {name:$n}' <<<"$p")" "$mon/v3/$name"; echo "alert '$dn' updated"; fi
+      if [ -z "$name" ]; then gapi POST "$mon/v3/projects/$project/alertPolicies" "$p"; echo "alert '$dn' created"
+      else gapi PATCH "$mon/v3/$name" "$(jq -c --arg n "$name" '. + {name:$n}' <<<"$p")"; echo "alert '$dn' updated"; fi
     done < <(render "$1" | jq -c '.alertPolicies[]')
   }
 
@@ -344,10 +356,10 @@ deploy_observability() {
     [ -n "$dashboards_cache" ] || dashboards_cache=$(curl -sfS "${AUTH[@]}" "$mon/v1/projects/$project/dashboards?pageSize=1000" | jq -c '[.dashboards[]? | {name, displayName, etag}]')
     local body dn existing; body=$(render "$1" | jq -c .); dn=$(jq -r .displayName <<<"$body")
     existing=$(jq -c --arg dn "$dn" 'map(select(.displayName == $dn))[0] // empty' <<<"$dashboards_cache")
-    if [ -z "$existing" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$body" "$mon/v1/projects/$project/dashboards"; echo "dashboard '$dn' created"
+    if [ -z "$existing" ]; then gapi POST "$mon/v1/projects/$project/dashboards" "$body"; echo "dashboard '$dn' created"
     else
       local name; name=$(jq -r .name <<<"$existing")
-      curl -sfS -o /dev/null -X PATCH "${AUTH[@]}" -H 'Content-Type: application/json' --data "$(jq -c --argjson e "$existing" '. + {name:$e.name, etag:$e.etag}' <<<"$body")" "$mon/v1/$name"
+      gapi PATCH "$mon/v1/$name" "$(jq -c --argjson e "$existing" '. + {name:$e.name, etag:$e.etag}' <<<"$body")"
       echo "dashboard '$dn' updated"
     fi
   }
