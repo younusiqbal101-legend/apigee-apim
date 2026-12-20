@@ -1,0 +1,31 @@
+{
+  "environment": "eval",
+  "version": 1,
+  "generatedBy": "API Developer Portal (architect@example.com)",
+  "deploymentId": "a6fd2f67-9525-464f-b95b-9340934efb73",
+  "flowHooks": {
+    "mode": "LEAVE",
+    "hooks": {
+      "PreProxyFlowHook": {
+        "sharedFlow": "sf-hook-preproxy-v1",
+        "continueOnError": true
+      },
+      "PostProxyFlowHook": {
+        "sharedFlow": "sf-hook-postproxy-v1",
+        "continueOnError": true
+      }
+    }
+  },
+  "trace": null,
+  "ipHashSalt": {
+    "secretManager": "projects/integral-surfer-514306-r6/secrets/apim-ip-salt/versions/1"
+  },
+  "monitoringProject": null,
+  "notificationChannels": [],
+  "thresholds": {
+    "errorRatePct": 5,
+    "latencyP95Ms": 3000,
+    "authFailuresPerMin": 60,
+    "traffic429PerMin": 120
+  }
+}

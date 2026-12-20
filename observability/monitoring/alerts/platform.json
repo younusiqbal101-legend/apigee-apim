@@ -1,0 +1,80 @@
+{
+  "alertPolicies": [
+    {
+      "displayName": "APIM [${ENV}] authentication / authorisation failures",
+      "documentation": {
+        "mimeType": "text/markdown",
+        "content": "F5 / F2: AUTH.* errors in ${ENV} are above the threshold for 5 minutes. Possible credential stuffing or a broken client. Owner: SECURITY (informed: OPS).\n\nFind a call by correlation id and the runbooks of the error codes in the API Developer Portal: http://localhost:5173/observability (Find a call) and http://localhost:5173/errors."
+      },
+      "combiner": "OR",
+      "conditions": [
+        {
+          "displayName": "AUTH errors per second",
+          "conditionThreshold": {
+            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"AUTH\"",
+            "aggregations": [
+              {
+                "alignmentPeriod": "60s",
+                "perSeriesAligner": "ALIGN_RATE",
+                "crossSeriesReducer": "REDUCE_SUM",
+                "groupByFields": [
+                  "metric.label.env"
+                ]
+              }
+            ],
+            "comparison": "COMPARISON_GT",
+            "thresholdValue": "${AUTH_FAILURES_PER_SEC}",
+            "duration": "300s",
+            "trigger": {
+              "count": 1
+            }
+          }
+        }
+      ],
+      "notificationChannels": "${NOTIFICATION_CHANNELS}",
+      "userLabels": {
+        "framework": "f5",
+        "scope": "platform"
+      },
+      "enabled": true
+    },
+    {
+      "displayName": "APIM [${ENV}] rate-limit rejections (429)",
+      "documentation": {
+        "mimeType": "text/markdown",
+        "content": "F5 / F4: TRAFFIC.* rejections in ${ENV} are above the threshold for 5 minutes. Check Consumer Limits for the consumers concerned. Owner: OPS (informed: PO).\n\nFind a call by correlation id and the runbooks of the error codes in the API Developer Portal: http://localhost:5173/observability (Find a call) and http://localhost:5173/errors."
+      },
+      "combiner": "OR",
+      "conditions": [
+        {
+          "displayName": "TRAFFIC rejections per second",
+          "conditionThreshold": {
+            "filter": "metric.type=\"logging.googleapis.com/user/apim_error_calls\" AND metric.label.env=\"${ENV}\" AND metric.label.errorSystem=\"TRAFFIC\"",
+            "aggregations": [
+              {
+                "alignmentPeriod": "60s",
+                "perSeriesAligner": "ALIGN_RATE",
+                "crossSeriesReducer": "REDUCE_SUM",
+                "groupByFields": [
+                  "metric.label.env"
+                ]
+              }
+            ],
+            "comparison": "COMPARISON_GT",
+            "thresholdValue": "${TRAFFIC_429_PER_SEC}",
+            "duration": "300s",
+            "trigger": {
+              "count": 1
+            }
+          }
+        }
+      ],
+      "notificationChannels": "${NOTIFICATION_CHANNELS}",
+      "userLabels": {
+        "framework": "f5",
+        "scope": "platform"
+      },
+      "enabled": true
+    }
+  ]
+}
