@@ -7,54 +7,12 @@
       "yunus"
     ]
   },
-  "deploymentId": "41f86f71-e281-49db-929b-f27bafac101b",
+  "deploymentId": "9dfcde54-e3cc-4ddf-b76a-0cb8d20d85d3",
   "requestedBy": "developer@example.com",
-  "generatedAt": "2026-12-20T11:41:19.085Z",
-  "entries": [
-    {
-      "key": "C.6ODWldD9Pxiqa4oVL5AXpJrjkkCHHV71GVoG3J9FvOJsLeBa",
-      "value": {
-        "proxy": {
-          "inventory-v1": {
-            "quota": {
-              "unit": "minute",
-              "limit": 0,
-              "interval": 1
-            }
-          }
-        },
-        "product": {},
-        "version": "5235de1fc8ba",
-        "consumer": "ys",
-        "resource": {}
-      },
-      "version": "5235de1fc8ba"
-    }
-  ],
-  "appLookups": [
-    {
-      "app": "yunus",
-      "owner": {
-        "id": "younusiqbal.tech101@gmail.com",
-        "kind": "DEVELOPER"
-      },
-      "value": {
-        "proxy": {
-          "inventory-v1": {
-            "quota": {
-              "unit": "minute",
-              "limit": 0,
-              "interval": 1
-            }
-          }
-        },
-        "product": {},
-        "version": "5235de1fc8ba",
-        "consumer": "ys",
-        "resource": {}
-      },
-      "version": "5235de1fc8ba"
-    }
-  ],
-  "remove": []
+  "generatedAt": "2026-12-20T11:46:06.559Z",
+  "entries": [],
+  "appLookups": [],
+  "remove": [
+    "C.6ODWldD9Pxiqa4oVL5AXpJrjkkCHHV71GVoG3J9FvOJsLeBa"
+  ]
 }
