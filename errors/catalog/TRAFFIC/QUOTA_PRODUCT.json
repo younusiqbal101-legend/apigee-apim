@@ -1,0 +1,21 @@
+{
+  "key": "TRAFFIC.QUOTA_PRODUCT",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "QUOTA_EXCEEDED",
+      "message": "The quota of your API product is used up. Try again after the time in the Retry-After header."
+    }
+  },
+  "errorCode": "QUOTA_PRODUCT",
+  "errorSystem": "TRAFFIC",
+  "httpStatusCode": 429,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [
+    "traffic"
+  ],
+  "apimTask": "PLATFORM-SETUP"
+}
