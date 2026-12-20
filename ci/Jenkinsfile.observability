@@ -1,0 +1,43 @@
+// Observability pipeline (F5, run by the API Developer Portal for non-production environments).
+// Job name: apigee-observability-platform (one job for the whole platform; production: apigee-observability-platform-prod,
+// any branch to a non-prod environment: apigee-observability-platform-branch, both Jenkinsfile.release-*).
+// Reads observability/ from the latest commit of BRANCH and applies it to APIGEE_ENV (ci/scripts/apigee-deploy.sh,
+// kind "observability"): data collectors, IP hash salt (Secret Manager -> KVM), Cloud Trace sampling, log-based metrics,
+// alert policies, per-proxy dashboards and the flow hooks (attach / detach / leave).
+// Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= platform), OBS_SCOPE (all | collectors | proxy:<name>)
+// Jenkins service account (apigee-deployer-sa) needs, besides the deploy roles: roles/monitoring.dashboardEditor,
+// roles/monitoring.alertPolicyEditor, roles/logging.configWriter, Apigee data collector + flow hook + trace config
+// permissions, and roles/secretmanager.secretAccessor on the salt secret. See docs/guides/13-observability-framework.md.
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Checkout latest') {
+      steps {
+        script {
+          deleteDir()
+          def scmVars = checkout scm
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          def target = (params.APIGEE_ENV ?: '').trim()
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (!target) error 'APIGEE_ENV is required'
+          if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+            error 'Production is applied only by apigee-observability-platform-prod from the default branch'
+          }
+          currentBuild.description = "observability ${params.OBS_SCOPE ?: 'all'} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
+        }
+      }
+    }
+    stage('Apply observability') {
+      steps {
+        withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+          sh '''
+            KIND=observability DEPLOY_ENV="$APIGEE_ENV" DEPLOY_ORG="$APIGEE_ORG" CONFIG_FOLDER="$APIGEE_ENV" OBS_SCOPE="${OBS_SCOPE:-all}" \
+              bash ci/scripts/apigee-deploy.sh
+          '''
+        }
+      }
+    }
+  }
+}

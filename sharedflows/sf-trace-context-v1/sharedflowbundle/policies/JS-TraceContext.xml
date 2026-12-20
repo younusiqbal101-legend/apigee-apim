@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a tracing problem never fails the API call (the generated proxy's AM-CorrelationId is the fallback) -->
+<Javascript continueOnError="true" enabled="true" timeLimit="200" name="JS-TraceContext">
+  <ResourceURL>jsc://trace-context.js</ResourceURL>
+</Javascript>

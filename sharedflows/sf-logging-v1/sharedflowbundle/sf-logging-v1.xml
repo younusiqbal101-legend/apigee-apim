@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <SharedFlowBundle name="sf-logging-v1">
   <DisplayName>sf-logging-v1</DisplayName>
-  <Description>Structured transaction log to Cloud Logging (no payloads, no personal data). Attach in proxy PostFlow.</Description>
+  <Description>F5 Observability: one structured JSON log entry per call (log schema apim-log v1) to Cloud Logging. No payloads, keys, tokens, raw paths or raw IPs. Called by sf-hook-postproxy-v1 (Post-proxy flow hook and fault path); still works when attached in a proxy PostFlow.</Description>
 </SharedFlowBundle>

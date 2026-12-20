@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Standard custom analytics dimensions (F5). The data collectors must exist in the org before this shared flow is
+     deployed: they are created by the observability pipeline from observability/datacollectors.json (portal: Observability).
+     Keep this list in step with DATA_COLLECTORS in the portal (a portal test compares them). -->
+<DataCapture continueOnError="true" enabled="true" name="DC-ObsDimensions">
+  <Capture>
+    <DataCollector>dc_apim_tenant</DataCollector>
+    <Collect ref="obs.result.tenant"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_tier</DataCollector>
+    <Collect ref="obs.result.tier"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_consumer</DataCollector>
+    <Collect ref="obs.result.app"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_operation</DataCollector>
+    <Collect ref="obs.result.operation"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_error_code</DataCollector>
+    <Collect ref="obs.result.errorCode"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_error_system</DataCollector>
+    <Collect ref="obs.result.errorSystem"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_error_source</DataCollector>
+    <Collect ref="obs.result.errorSource"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_latency_bucket</DataCollector>
+    <Collect ref="obs.result.latencyBucket"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_traffic_level</DataCollector>
+    <Collect ref="obs.result.trafficLevel"/>
+  </Capture>
+  <Capture>
+    <DataCollector>dc_apim_limit_source</DataCollector>
+    <Collect ref="obs.result.limitSource"/>
+  </Capture>
+</DataCapture>

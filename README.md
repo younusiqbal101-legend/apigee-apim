@@ -7,6 +7,7 @@ Bootstrap this repository with the contents of this folder. The API Developer Po
 ci/                      Jenkinsfile.proxy | .sharedflow | .targetserver | .kvm | .truststore
                          Jenkinsfile.errors   (error catalogue sets, run by the portal)
                          Jenkinsfile.traffic  (traffic limit sets, F4, run by the portal)
+                         Jenkinsfile.observability  (F5: data collectors, IP salt, trace, log metric, dashboards, alerts, flow hooks)
                          Jenkinsfile.release-prod | .release-branch   (manual release jobs)
 ci/scripts/              apigee-deploy.sh – shared deploy logic of the manual release jobs
 proxies/<name>/apiproxy  generated proxy bundles (+ README.md per proxy)
@@ -17,6 +18,9 @@ errors/sets/<set>.json   error catalogue sets written by the portal (Error Deplo
 errors/catalog/<SYSTEM>/<CODE>.json   one readable file per error (documentation / code review)
 traffic/sets/<set>.json  traffic limit sets written by the portal (Traffic & consumption → Traffic Deployments), deployed into the
                          traffic-limits KVM: C.<client_id> (consumer overrides), X.<proxy> (defaults, ceilings, backend rate)
+observability/           F5 monitoring as code (portal Guide 13): environments/<env|prod>.json (settings: flow hooks, trace,
+                         IP-salt Secret Manager reference, thresholds, channels), datacollectors.json, logging/metrics.json,
+                         monitoring/alerts/platform.json, monitoring/proxies/<proxy>/{dashboard,alerts}.json
 products/<name>.json
 apps/<env>/<app>.json    app metadata – never credentials
 truststore/<env>/*.pem   partner client certificates for northbound mTLS
@@ -28,7 +32,10 @@ Platform shared flows that the portal references (deploy once per environment):
 | Shared flow | Purpose | In this bootstrap |
 |---|---|---|
 | `sf-mtls-cert-binding-v1` | Verifies the client certificate fingerprint forwarded by the LB matches the `certFingerprint` app attribute | ✅ included |
-| `sf-logging-v1` | Structured logging to Cloud Logging (MessageLogging) | build per platform standard |
+| `sf-trace-context-v1` | F5: W3C `traceparent` + `X-Correlation-ID` (pre-proxy flow hook, see portal Guide 13) | ✅ included |
+| `sf-analytics-dimensions-v1` | F5: DataCapture of tenant, tier, consumer, operation, error code / system / source, latency bucket, F4 level (needs the data collectors in `observability/datacollectors.json` first) | ✅ included |
+| `sf-logging-v1` | F5: one structured JSON entry per call to Cloud Logging (log standard `apim-log v1`, allow list, salted IP hash) | ✅ included |
+| `sf-hook-preproxy-v1` / `sf-hook-postproxy-v1` | F5: the shared flows attached to the Pre- / Post-proxy flow hooks (wrap the flows above; the post-proxy one is also called from the `DefaultFaultRule`) | ✅ included |
 | `sf-error-handler-v1` | Error framework: SYSTEM.CODE lookup in the error-catalog KVM, defaults, override, language (see portal Guide 10) | ✅ included |
 | `sf-traffic-policy-v1` | Traffic framework (F4): backend protection + per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM; 429 / 403 through `sf-error-handler-v1` (see portal Guide 11) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |

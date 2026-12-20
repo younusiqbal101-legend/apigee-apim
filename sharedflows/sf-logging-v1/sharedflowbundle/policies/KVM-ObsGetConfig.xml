@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Salt for the client IP hash. KVM observability-config (environment scope, encrypted) is written by the observability
+     pipeline from Secret Manager. Missing KVM / key = no client IP in the log (continueOnError). -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-ObsGetConfig" mapIdentifier="observability-config">
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="private.obs.ipSalt">
+    <Key><Parameter>ipHashSalt</Parameter></Key>
+  </Get>
+  <Scope>environment</Scope>
+</KeyValueMapOperations>
