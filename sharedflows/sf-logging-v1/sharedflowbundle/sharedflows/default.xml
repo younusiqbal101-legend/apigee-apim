@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Requires the proxy to be deployed with a service account that has roles/logging.logWriter
-     (portal setting APIGEE_PROXY_SERVICE_ACCOUNT). -->
+<!--
+  F5 Observability: structured transaction log (log schema apim-log v1, see resources/jsc/obs-build-log.js).
+  Called by sf-hook-postproxy-v1 (Post-proxy flow hook + fault path of generated proxies). Proxies generated before F5
+  that call it from their PostFlow keep working: the first call logs and sets obs.logged, later calls do nothing.
+  Requires the runtime service account (APIGEE_PROXY_SERVICE_ACCOUNT) with roles/logging.logWriter.
+-->
 <SharedFlow name="default">
-  <Step><Name>ML-CloudLogging</Name></Step>
+  <Step>
+    <Name>JS-ObsCollect</Name>
+    <Condition>obs.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>KVM-ObsGetConfig</Name>
+    <Condition>obs.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>JS-ObsBuildLog</Name>
+    <Condition>obs.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>ML-CloudLogging</Name>
+    <Condition>(obs.logged != "true") and (obs.log.message != null)</Condition>
+  </Step>
+  <Step><Name>AM-ObsMarkLogged</Name></Step>
 </SharedFlow>

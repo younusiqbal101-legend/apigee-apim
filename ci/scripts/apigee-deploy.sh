@@ -3,10 +3,11 @@
 # Everything is read from the files in the current checkout, so whatever is on the branch at build time is what
 # gets deployed (changed files, new policies/resources, new KVM entries ...).
 #
-# Required env:  KIND (proxy|sharedflow|targetserver|kvm|errors|traffic)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
+# Required env:  KIND (proxy|sharedflow|targetserver|kvm|errors|traffic|observability)  ARTIFACT_NAME  DEPLOY_ORG  DEPLOY_ENV  CONFIG_FOLDER
 #                GOOGLE_APPLICATION_CREDENTIALS (service-account key file, bound by Jenkins)
 # Optional env:  DEPLOY_SA (proxy/shared flow runtime service account)  PRUNE_ENTRIES (true = delete KVM entries
 #                that are no longer in the file)  APIGEE_API (default https://apigee.googleapis.com/v1)
+#                OBS_SCOPE (observability only: all | collectors | proxy:<name>, default all)
 #
 # File conventions (relative to the repo root):
 #   proxy        proxies/<name>/apiproxy
@@ -15,6 +16,8 @@
 #   kvm          kvms/<CONFIG_FOLDER>/<name>.json
 #   errors       errors/sets/<name>.json   (error catalogue set from the portal; same file for every environment)
 #   traffic      traffic/sets/<name>.json  (traffic limit set from the portal, F4; same file for every environment)
+#   observability observability/  (F5, artifact "platform"): environments/<CONFIG_FOLDER>.json (settings), datacollectors.json,
+#                logging/metrics.json, monitoring/alerts/platform.json, monitoring/proxies/<proxy>/{dashboard,alerts}.json
 # CONFIG_FOLDER is the environment name for non-prod deployments and "prod" for production.
 set -euo pipefail
 set +x   # never echo commands: KVM values may be secrets
@@ -236,6 +239,161 @@ deploy_traffic() {
   echo "traffic set $ARTIFACT_NAME -> KVM $kvm in $DEPLOY_ENV: $added added, $updated updated, $removed removed (live within 5 minutes)"
 }
 
+# F5 Observability & Logging (artifact "platform"). Every step checks before it creates, so a run can be repeated.
+#   collectors    org data collectors for the DataCapture dimensions of sf-analytics-dimensions-v1
+#   ip salt       KVM observability-config / ipHashSalt from Secret Manager (the value never touches git or the log)
+#   trace         environment traceConfig (Cloud Trace sampling) – only when the settings ask for it
+#   log metrics   log-based metrics from the structured log (Cloud Logging)
+#   alerts        platform alerts (AUTH failures, TRAFFIC 429s) and per-proxy alerts (Cloud Monitoring)
+#   dashboards    one golden-signal dashboard per proxy (Cloud Monitoring)
+#   flow hooks    ATTACH (shared flows must be deployed) | DETACH (rollback, only our shared flows) | LEAVE
+# Shared files hold placeholders (${ORG} ${ENV} ${PROJECT}, thresholds, channels) filled from the environment file.
+# OBS_SCOPE: all (default) | collectors (data collectors only, used by bootstrap) | proxy:<name> (that proxy's dashboard + alerts)
+deploy_observability() {
+  [ "$ARTIFACT_NAME" = "platform" ] || fail "observability artifact must be 'platform' (got '$ARTIFACT_NAME')"
+  local scope="${OBS_SCOPE:-all}" envfile="observability/environments/$CONFIG_FOLDER.json"
+  case "$scope" in all|collectors|proxy:[a-z]*) ;; *) fail "OBS_SCOPE must be all, collectors or proxy:<name>" ;; esac
+  if [ -e "$envfile" ]; then require_file "$envfile"; jq -e '.flowHooks.mode' "$envfile" >/dev/null || fail "$envfile has no flowHooks.mode"
+  else echo "no $envfile on this branch: defaults (flow hooks untouched, trace unchanged, no IP salt, no notification channels)"; envfile=""; fi
+  setting() { if [ -n "$envfile" ]; then jq -c "$1" "$envfile"; else echo "${2-null}"; fi; }  # ${2-null}: an explicit empty default stays empty
+  local project mon="https://monitoring.googleapis.com" logapi="https://logging.googleapis.com/v2"
+  project=$(setting '.monitoringProject // empty' '' | tr -d '"'); project="${project:-$DEPLOY_ORG}"
+  local err_ratio p95 auth_ps t429_ps channels
+  err_ratio=$(setting '(.thresholds.errorRatePct // 5) / 100' 0.05)
+  p95=$(setting '.thresholds.latencyP95Ms // 3000' 3000)
+  auth_ps=$(setting '(.thresholds.authFailuresPerMin // 60) / 60' 1)
+  t429_ps=$(setting '(.thresholds.traffic429PerMin // 120) / 60' 2)
+  channels=$(setting '.notificationChannels // []' '[]')
+  echo "observability scope=$scope project=$project env=$DEPLOY_ENV"
+
+  render() {  # $1 = template file -> stdout (placeholders filled)
+    jq --arg org "$DEPLOY_ORG" --arg env "$DEPLOY_ENV" --arg project "$project" --argjson er "$err_ratio" --argjson p95 "$p95" \
+       --argjson auth "$auth_ps" --argjson t429 "$t429_ps" --argjson ch "$channels" '
+      walk(if type == "string" then
+        if . == "${ERROR_RATE_RATIO}" then $er elif . == "${LATENCY_P95_MS}" then $p95
+        elif . == "${AUTH_FAILURES_PER_SEC}" then $auth elif . == "${TRAFFIC_429_PER_SEC}" then $t429
+        elif . == "${NOTIFICATION_CHANNELS}" then $ch
+        else gsub("\\$\\{ORG\\}"; $org) | gsub("\\$\\{ENV\\}"; $env) | gsub("\\$\\{PROJECT\\}"; $project) end
+      else . end)' "$1"
+  }
+
+  obs_collectors() {
+    local file="observability/datacollectors.json"
+    require_file "$file"
+    while read -r d; do
+      local name; name=$(jq -r .name <<<"$d")
+      [[ "$name" =~ ^dc_[a-z0-9_]+$ ]] || fail "invalid data collector name '$name'"
+      CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$d" "$ORG_URL/datacollectors?dataCollectorId=$name")
+      case "$CODE" in 2*) echo "data collector $name created" ;; 409) echo "data collector $name exists" ;; *) fail "data collector $name: Apigee returned HTTP $CODE" ;; esac
+    done < <(jq -c '.dataCollectors[]' "$file")
+  }
+
+  obs_ip_salt() {
+    local ref; ref=$(setting '.ipHashSalt.secretManager // empty' '' | tr -d '"')
+    if [ -z "$ref" ]; then echo "no IP hash salt configured: sf-logging-v1 does not log client IPs"; return; fi
+    [[ "$ref" =~ ^projects/([^/]+)/secrets/([^/]+)/versions/([^/]+)$ ]] || fail "invalid Secret Manager reference for ipHashSalt"
+    local salt base="$ENV_URL/keyvaluemaps"
+    salt=$(gcloud secrets versions access "${BASH_REMATCH[3]}" --secret="${BASH_REMATCH[2]}" --project="${BASH_REMATCH[1]}")
+    [ "${#salt}" -ge 16 ] || fail "the IP hash salt secret must be at least 16 characters"
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data '{"name":"observability-config","encrypted":true}' "$base")
+    echo "create KVM observability-config -> $CODE (409 = already exists)"
+    # the body goes through stdin (--data @-), never the command line, so the salt is not visible in the process list
+    BODY=$(jq -n --arg v "$salt" '{name:"ipHashSalt", value:$v}')
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data @- "$base/observability-config/entries/ipHashSalt" <<<"$BODY")
+    if [ "$CODE" = "404" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data @- "$base/observability-config/entries" <<<"$BODY"
+    elif ! [[ "$CODE" =~ ^2 ]]; then fail "ipHashSalt: Apigee returned HTTP $CODE"; fi
+    unset salt BODY
+    echo "IP hash salt written to KVM observability-config (value not shown)"
+  }
+
+  obs_trace() {
+    local t; t=$(setting '.trace' null)
+    if [ "$t" = "null" ]; then echo "trace config: unchanged"; return; fi
+    local rate; rate=$(jq -r '.samplingRate' <<<"$t")
+    BODY=$(jq -cn --arg p "$project" --argjson r "$rate" '{exporter:"CLOUD_TRACE", endpoint:$p, samplingConfig:{sampler:(if $r > 0 then "PROBABILITY" else "OFF" end), samplingRate:$r}}')
+    curl -sfS -o /dev/null -X PATCH "${AUTH[@]}" -H 'Content-Type: application/json' --data "$BODY" "$ENV_URL/traceConfig?updateMask=exporter,endpoint,samplingConfig"
+    echo "trace config: Cloud Trace, sampling $rate"
+  }
+
+  obs_log_metrics() {
+    local file="observability/logging/metrics.json"
+    require_file "$file"
+    while read -r m; do
+      local name; name=$(jq -r .name <<<"$m")
+      CODE=$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$logapi/projects/$project/metrics/$name")
+      if [ "$CODE" = "404" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$m" "$logapi/projects/$project/metrics"; echo "log metric $name created"
+      elif [ "$CODE" = "200" ]; then curl -sfS -o /dev/null -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data "$m" "$logapi/projects/$project/metrics/$name"; echo "log metric $name updated"
+      else fail "log metric $name: Cloud Logging returned HTTP $CODE (the Jenkins SA needs roles/logging.configWriter)"; fi
+    done < <(render "$file" | jq -c '.metrics[]')
+  }
+
+  local policies_cache="" dashboards_cache=""
+  obs_alerts() {  # $1 = alert file
+    [ -e "$1" ] || { echo "no $1"; return; }
+    [ -n "$policies_cache" ] || policies_cache=$(curl -sfS "${AUTH[@]}" "$mon/v3/projects/$project/alertPolicies?pageSize=1000" | jq -c '[.alertPolicies[]? | {name, displayName}]')
+    while read -r p; do
+      local dn name; dn=$(jq -r .displayName <<<"$p")
+      name=$(jq -r --arg dn "$dn" 'map(select(.displayName == $dn))[0].name // empty' <<<"$policies_cache")
+      if [ -z "$name" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$p" "$mon/v3/projects/$project/alertPolicies"; echo "alert '$dn' created"
+      else curl -sfS -o /dev/null -X PATCH "${AUTH[@]}" -H 'Content-Type: application/json' --data "$(jq -c --arg n "$name" '. + {name:$n}' <<<"$p")" "$mon/v3/$name"; echo "alert '$dn' updated"; fi
+    done < <(render "$1" | jq -c '.alertPolicies[]')
+  }
+
+  obs_dashboard() {  # $1 = dashboard file
+    [ -e "$1" ] || { echo "no $1"; return; }
+    [ -n "$dashboards_cache" ] || dashboards_cache=$(curl -sfS "${AUTH[@]}" "$mon/v1/projects/$project/dashboards?pageSize=1000" | jq -c '[.dashboards[]? | {name, displayName, etag}]')
+    local body dn existing; body=$(render "$1" | jq -c .); dn=$(jq -r .displayName <<<"$body")
+    existing=$(jq -c --arg dn "$dn" 'map(select(.displayName == $dn))[0] // empty' <<<"$dashboards_cache")
+    if [ -z "$existing" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data "$body" "$mon/v1/projects/$project/dashboards"; echo "dashboard '$dn' created"
+    else
+      local name; name=$(jq -r .name <<<"$existing")
+      curl -sfS -o /dev/null -X PATCH "${AUTH[@]}" -H 'Content-Type: application/json' --data "$(jq -c --argjson e "$existing" '. + {name:$e.name, etag:$e.etag}' <<<"$body")" "$mon/v1/$name"
+      echo "dashboard '$dn' updated"
+    fi
+  }
+
+  obs_proxy() {  # $1 = proxy
+    [[ "$1" =~ ^[a-z][a-z0-9-]{2,62}$ ]] || fail "invalid proxy name '$1'"
+    obs_dashboard "observability/monitoring/proxies/$1/dashboard.json"
+    obs_alerts "observability/monitoring/proxies/$1/alerts.json"
+  }
+
+  obs_flow_hooks() {
+    local mode; mode=$(setting '.flowHooks.mode' '"LEAVE"' | tr -d '"')
+    while read -r h; do
+      [ -n "$h" ] || continue
+      local hook sf cont live; hook=$(jq -r .key <<<"$h"); sf=$(jq -r .value.sharedFlow <<<"$h"); cont=$(jq -r '.value.continueOnError // true' <<<"$h")
+      live=$(curl -s "${AUTH[@]}" "$ENV_URL/flowhooks/$hook" | jq -r '.sharedFlow // ""')
+      case "$mode" in
+        ATTACH)
+          DEPLOYED=$(curl -s "${AUTH[@]}" "$ENV_URL/sharedflows/$sf/deployments" | jq -r '(.deployments // []) | length')
+          [ "$DEPLOYED" -gt 0 ] || fail "$sf is not deployed in $DEPLOY_ENV: deploy the F5 shared flows first (portal: Admin > Integration Health > Platform artifacts), then run again"
+          curl -sfS -o /dev/null -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' \
+            --data "$(jq -cn --arg sf "$sf" --argjson c "$cont" '{sharedFlow:$sf, continueOnError:$c, description:"F5 observability (API Developer Portal)"}')" "$ENV_URL/flowhooks/$hook"
+          echo "$hook: $sf attached (was '${live:-empty}')" ;;
+        DETACH)
+          if [ "$live" = "$sf" ]; then curl -sfS -o /dev/null -X DELETE "${AUTH[@]}" "$ENV_URL/flowhooks/$hook"; echo "$hook: $sf detached"
+          else echo "$hook: holds '${live:-empty}', not $sf – left unchanged"; fi ;;
+        *) echo "$hook: left unchanged (mode LEAVE), currently '${live:-empty}'" ;;
+      esac
+    done < <(setting '.flowHooks.hooks // {} | to_entries[]' '' )
+  }
+
+  case "$scope" in
+    collectors) obs_collectors ;;
+    proxy:*)    obs_proxy "${scope#proxy:}" ;;
+    all)
+      obs_collectors
+      obs_ip_salt
+      obs_trace
+      obs_log_metrics
+      obs_alerts observability/monitoring/alerts/platform.json
+      for d in observability/monitoring/proxies/*/; do [ -d "$d" ] && obs_proxy "$(basename "$d")"; done
+      obs_flow_hooks ;;
+  esac
+  echo "observability ($scope) applied to $DEPLOY_ORG/$DEPLOY_ENV"
+}
+
 echo "== $KIND '$ARTIFACT_NAME' -> $DEPLOY_ORG/$DEPLOY_ENV (config folder: $CONFIG_FOLDER) =="
 case "$KIND" in
   proxy)        deploy_bundle apis apiproxy "proxies/$ARTIFACT_NAME" ;;
@@ -244,5 +402,6 @@ case "$KIND" in
   kvm)          deploy_kvm ;;
   errors)       deploy_errors ;;
   traffic)      deploy_traffic ;;
+  observability) deploy_observability ;;
   *)            fail "unknown KIND '$KIND'" ;;
 esac

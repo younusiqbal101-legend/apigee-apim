@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="true" enabled="true" name="FC-TraceContext">
+  <SharedFlowBundle>sf-trace-context-v1</SharedFlowBundle>
+</FlowCallout>

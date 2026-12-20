@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  F5 Observability: standard custom analytics dimensions (DataCapture). Called by sf-hook-postproxy-v1 (Post-proxy flow
+  hook + fault path of generated proxies); obs.captured makes sure a call is captured once.
+  Uses the same collector (obs-collect.js) as sf-logging-v1, so analytics and logs always agree.
+-->
+<SharedFlow name="default">
+  <Step>
+    <Name>JS-ObsCollect</Name>
+    <Condition>obs.captured != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>DC-ObsDimensions</Name>
+    <Condition>obs.captured != "true"</Condition>
+  </Step>
+  <Step><Name>AM-ObsMarkCaptured</Name></Step>
+</SharedFlow>

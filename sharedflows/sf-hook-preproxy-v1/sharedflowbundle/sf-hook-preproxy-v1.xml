@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-hook-preproxy-v1">
+  <DisplayName>sf-hook-preproxy-v1</DisplayName>
+  <Description>Platform Pre-proxy flow hook: runs in every proxy of the environment before the ProxyEndpoint PreFlow. F5: trace context. (F2 adds the security baseline here.)</Description>
+</SharedFlowBundle>
