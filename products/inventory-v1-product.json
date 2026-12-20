@@ -2,7 +2,7 @@
   "name": "inventory-v1-product",
   "displayName": "Inventory API v1",
   "description": "Inventory API",
-  "approvalType": "manual",
+  "approvalType": "auto",
   "environments": [
     "eval"
   ],
@@ -20,6 +20,14 @@
     {
       "name": "consumerType",
       "value": "INTERNAL"
+    },
+    {
+      "name": "tier",
+      "value": "BRONZE"
+    },
+    {
+      "name": "traffic.spike",
+      "value": "10ps"
     }
   ],
   "operationGroup": {
@@ -36,9 +44,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       },
       {
@@ -52,9 +60,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       },
       {
@@ -68,9 +76,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       },
       {
@@ -84,9 +92,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       },
       {
@@ -100,9 +108,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       },
       {
@@ -116,9 +124,9 @@
           }
         ],
         "quota": {
-          "limit": "1000",
+          "limit": "10000",
           "interval": "1",
-          "timeUnit": "minute"
+          "timeUnit": "day"
         }
       }
     ]

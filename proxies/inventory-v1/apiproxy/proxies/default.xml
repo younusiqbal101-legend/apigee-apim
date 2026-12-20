@@ -4,12 +4,8 @@
   <PreFlow name="PreFlow">
     <Request>
       <Step><Name>AM-CorrelationId</Name></Step>
-      <Step><Name>FC-SF-FW-Spike-Arrest</Name></Step>
       <Step><Name>VA-VerifyAPIKey</Name></Step>
-      <Step><Name>Q-Quota</Name></Step>
       <Step><Name>RF-PayloadTooLarge</Name><Condition>request.header.Content-Length &gt; 524288</Condition></Step>
-      <Step><Name>JTP-JSONThreatProtection</Name><Condition>request.header.Content-Type ~~ &quot;application/json.*&quot;</Condition></Step>
-      <Step><Name>OAS-ValidateRequest</Name></Step>
       <Step><Name>AM-RemoveAuthHeaders</Name></Step>
     </Request>
     <Response/>
@@ -18,6 +14,7 @@
     <Flow name="releaseReservation">
       <Description>POST /reservations/{reservationId}/release</Description>
       <Request>
+        <Step><Name>FC-Traffic-releaseReservation</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/reservations/*/release") and (request.verb = "POST")</Condition>
@@ -25,6 +22,7 @@
     <Flow name="createStockAdjustment">
       <Description>POST /inventory-items/{sku}/stock-adjustments</Description>
       <Request>
+        <Step><Name>FC-Traffic-createStockAdjustment</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/inventory-items/*/stock-adjustments") and (request.verb = "POST")</Condition>
@@ -32,6 +30,7 @@
     <Flow name="getInventoryItem">
       <Description>GET /inventory-items/{sku}</Description>
       <Request>
+        <Step><Name>FC-Traffic-getInventoryItem</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/inventory-items/*") and (request.verb = "GET")</Condition>
@@ -39,6 +38,7 @@
     <Flow name="getReservation">
       <Description>GET /reservations/{reservationId}</Description>
       <Request>
+        <Step><Name>FC-Traffic-getReservation</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/reservations/*") and (request.verb = "GET")</Condition>
@@ -46,6 +46,7 @@
     <Flow name="createReservation">
       <Description>POST /reservations</Description>
       <Request>
+        <Step><Name>FC-Traffic-createReservation</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/reservations") and (request.verb = "POST")</Condition>
@@ -53,6 +54,7 @@
     <Flow name="listInventoryItems">
       <Description>GET /inventory-items</Description>
       <Request>
+        <Step><Name>FC-Traffic-listInventoryItems</Name></Step>
       </Request>
       <Response/>
       <Condition>(proxy.pathsuffix MatchesPath "/inventory-items") and (request.verb = "GET")</Condition>
@@ -70,10 +72,13 @@
     <Request/>
     <Response>
       <Step><Name>AM-SecurityHeaders</Name></Step>
+      <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
     </Response>
   </PostFlow>
   <DefaultFaultRule name="default-fault">
-    <Step><Name>AM-Error-Default</Name></Step>
+    <Step><Name>AM-Error-Default</Name><Condition>errfw.result.source = null</Condition></Step>
+    <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    <Step><Name>AM-TrafficRetryAfter</Name><Condition>traffic.headers.retryAfter != null</Condition></Step>
     <Step><Name>AM-SecurityHeaders</Name></Step>
     <AlwaysEnforce>true</AlwaysEnforce>
   </DefaultFaultRule>

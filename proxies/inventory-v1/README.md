@@ -19,7 +19,6 @@
 proxies/inventory-v1/apiproxy/          proxy bundle (proxy & target endpoints, policies, OAS resource)
 targetservers/<env>/inventory-backend.json
 
-kvms/<env>/framework/inventory-v1/FW-Spike-Arrest-Configs.json
 products/inventory-v1-product.json
 ```
 
@@ -39,22 +38,19 @@ products/inventory-v1-product.json
 | Policy | Type | Purpose |
 |---|---|---|
 | AM-CorrelationId | AssignMessage | Ensure X-Correlation-ID (reuse inbound value or generate from messageid) |
-| FC-SF-FW-Spike-Arrest | FlowCallout | Framework SF-FW-Spike-Arrest: protect backend from traffic spikes (settings in KVM FW-Spike-Arrest-Configs) |
 | VA-VerifyAPIKey | VerifyAPIKey | Validate API key passed in x-api-key header |
-| Q-Quota | Quota | Enforce per-app quota from product / proxy configuration |
 | RF-PayloadTooLarge | RaiseFault | Reject payloads larger than 512 KB |
-| JTP-JSONThreatProtection | JSONThreatProtection | Limit JSON depth, sizes and counts |
-| OAS-ValidateRequest | OASValidation | Validate request against the approved OpenAPI spec |
 | AM-RemoveAuthHeaders | AssignMessage | Strip consumer credentials before forwarding to the backend |
 
-## Frameworks (platform shared flows)
+## Traffic limits (F4 – sf-traffic-policy-v1)
 
-These steps call a platform shared flow instead of a generated policy. The shared flow reads this API's settings from
-the KVM below (key `inventory-v1`); the portal writes them, the platform team owns the shared flow.
-
-| Framework | Replaces | KVM |
-|---|---|---|
-| SF-FW-Spike-Arrest | SA-SpikeArrest | FW-Spike-Arrest-Configs |
+Every operation flow starts with `FC-Traffic-<operationId>`. The shared flow applies, per consumer credential:
+backend protection (`X.inventory-v1` → backend.spike, fallback `30ps`), then spike arrest and quota at
+**product** (tier BRONZE: 10000 / 1 day), **proxy** and **resource** level.
+Defaults, ceilings and consumer overrides are managed in the portal (Traffic & consumption) and deployed to the `traffic-limits` KVM:
+`X.inventory-v1` (defaults + ceilings) and `C.<client_id>` (overrides of one consumer). No limit numbers live in this bundle.
+429 `TRAFFIC.QUOTA_*` / `TRAFFIC.SPIKE` and 403 `TRAFFIC.SUSPENDED` come from the error framework, with
+`X-RateLimit-Limit/-Remaining/-Reset` and `Retry-After` headers.
 
 ## Target pipeline
 
@@ -70,8 +66,8 @@ the KVM below (key `inventory-v1`); the portal writes them, the platform team ow
 
 1. `git checkout portal/inventory-v1` – the portal has already deployed this revision to **dev**.
 2. Make changes, run `apigeelint -s proxies/inventory-v1/apiproxy -f table.js` locally.
-3. Push – Jenkins job `apigee-proxy-inventory-v1` lints, bundles, deploys to dev and runs smoke tests.
-4. Raise a PR to `develop`; promotion to higher environments follows the release pipeline.
+3. Push, then run `apigee-proxy-inventory-v1-branch` with your branch and a non-prod environment to try the change.
+4. Raise a PR to the default branch. After the merge, run the `…-prod` jobs (see below) to release to production.
 
 ## Pipelines
 
@@ -79,6 +75,18 @@ the KVM below (key `inventory-v1`); the portal writes them, the platform team ow
 |---|---|
 | apigee-targetserver-inventory-backend | create/update target server |
 
-| apigee-kvm-FW-Spike-Arrest-Configs | upsert this API's SF-FW-Spike-Arrest settings |
-
 | apigee-proxy-inventory-v1 | lint, deploy proxy, smoke test |
+
+## Manual release pipelines
+
+Started by hand in Jenkins only (the portal never runs them). Every run deploys the **latest commit** of the branch, so
+edited and newly added files are always included. Each artifact has two jobs:
+
+| Job suffix | Branch | Environment |
+|---|---|---|
+| `-prod` | the repository's default branch only | production (`APIGEE_PROD_ENV`), after approval |
+| `-branch` | any branch, chosen at start | any non-production environment |
+
+Order for a first release: target server → KVMs → shared flows → proxy. Production values live in
+`targetservers/prod/` and `kvms/prod/` (other environments: `targetservers/<env>/`, `kvms/<env>/`). Files created by
+the portal there contain `CHANGE-ME` placeholders – the pipeline refuses to deploy them until real values are filled in.
