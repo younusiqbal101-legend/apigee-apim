@@ -1,0 +1,21 @@
+{
+  "key": "TRAFFIC.SPIKE",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "RATE_LIMIT_EXCEEDED",
+      "message": "Too many requests in a short time. Slow down and try again."
+    }
+  },
+  "errorCode": "SPIKE",
+  "errorSystem": "TRAFFIC",
+  "httpStatusCode": 429,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [
+    "traffic"
+  ],
+  "apimTask": "PLATFORM-SETUP"
+}

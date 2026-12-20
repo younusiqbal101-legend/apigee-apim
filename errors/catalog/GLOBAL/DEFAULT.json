@@ -1,0 +1,19 @@
+{
+  "key": "GLOBAL.DEFAULT",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "INTERNAL_ERROR",
+      "message": "An unexpected error occurred. Please try again later."
+    }
+  },
+  "errorCode": "DEFAULT",
+  "errorSystem": "GLOBAL",
+  "httpStatusCode": 500,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [],
+  "apimTask": "PLATFORM-SETUP"
+}

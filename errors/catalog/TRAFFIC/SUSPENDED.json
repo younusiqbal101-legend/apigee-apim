@@ -1,0 +1,21 @@
+{
+  "key": "TRAFFIC.SUSPENDED",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "CONSUMER_SUSPENDED",
+      "message": "Access of your application to this API is suspended. Contact the API team."
+    }
+  },
+  "errorCode": "SUSPENDED",
+  "errorSystem": "TRAFFIC",
+  "httpStatusCode": 403,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [
+    "traffic"
+  ],
+  "apimTask": "PLATFORM-SETUP"
+}
