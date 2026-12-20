@@ -1,10 +1,10 @@
 {
   "environment": "eval",
-  "version": 1,
+  "version": 2,
   "generatedBy": "API Developer Portal (architect@example.com)",
-  "deploymentId": "32abc430-2929-4609-80ec-9952b463103d",
+  "deploymentId": "0a107d1f-24c1-4991-b020-a7eb45d81a38",
   "flowHooks": {
-    "mode": "LEAVE",
+    "mode": "ATTACH",
     "hooks": {
       "PreProxyFlowHook": {
         "sharedFlow": "sf-hook-preproxy-v1",
