@@ -1,0 +1,84 @@
+{
+  "alertPolicies": [
+    {
+      "displayName": "APIM try-accounts-v1 [${ENV}] error rate (5xx)",
+      "documentation": {
+        "mimeType": "text/markdown",
+        "content": "F5: more than the allowed share of try-accounts-v1 calls in ${ENV} returned 5xx for 5 minutes. Check the API's dashboard (APIM – try-accounts-v1) and the error codes in the logs. Owner: OPS, then the API team (DEV).\n\nFind a call by correlation id and the runbooks of the error codes in the API Developer Portal: http://localhost:5173/observability (Find a call) and http://localhost:5173/errors."
+      },
+      "combiner": "OR",
+      "conditions": [
+        {
+          "displayName": "5xx responses / all responses",
+          "conditionThreshold": {
+            "filter": "metric.type=\"apigee.googleapis.com/proxyv2/response_count\" resource.type=\"apigee.googleapis.com/ProxyV2\" resource.label.\"proxy_name\"=\"try-accounts-v1\" resource.label.\"env\"=\"${ENV}\" metric.label.\"response_code\"=monitoring.regex.full_match(\"5..\")",
+            "aggregations": [
+              {
+                "alignmentPeriod": "60s",
+                "perSeriesAligner": "ALIGN_RATE",
+                "crossSeriesReducer": "REDUCE_SUM"
+              }
+            ],
+            "denominatorFilter": "metric.type=\"apigee.googleapis.com/proxyv2/response_count\" resource.type=\"apigee.googleapis.com/ProxyV2\" resource.label.\"proxy_name\"=\"try-accounts-v1\" resource.label.\"env\"=\"${ENV}\"",
+            "denominatorAggregations": [
+              {
+                "alignmentPeriod": "60s",
+                "perSeriesAligner": "ALIGN_RATE",
+                "crossSeriesReducer": "REDUCE_SUM"
+              }
+            ],
+            "comparison": "COMPARISON_GT",
+            "thresholdValue": "${ERROR_RATE_RATIO}",
+            "duration": "300s",
+            "trigger": {
+              "count": 1
+            }
+          }
+        }
+      ],
+      "notificationChannels": "${NOTIFICATION_CHANNELS}",
+      "userLabels": {
+        "framework": "f5",
+        "scope": "proxy",
+        "proxy": "try-accounts-v1"
+      },
+      "enabled": true
+    },
+    {
+      "displayName": "APIM try-accounts-v1 [${ENV}] latency p95",
+      "documentation": {
+        "mimeType": "text/markdown",
+        "content": "F5: p95 latency of try-accounts-v1 in ${ENV} is above the threshold for 10 minutes. Compare total and backend latency on the dashboard (APIM – try-accounts-v1). Owner: OPS, then DEV.\n\nFind a call by correlation id and the runbooks of the error codes in the API Developer Portal: http://localhost:5173/observability (Find a call) and http://localhost:5173/errors."
+      },
+      "combiner": "OR",
+      "conditions": [
+        {
+          "displayName": "p95 latency (ms)",
+          "conditionThreshold": {
+            "filter": "metric.type=\"apigee.googleapis.com/proxyv2/latencies_percentile\" resource.type=\"apigee.googleapis.com/ProxyV2\" resource.label.\"proxy_name\"=\"try-accounts-v1\" resource.label.\"env\"=\"${ENV}\" metric.label.\"percentile\"=\"p95\"",
+            "aggregations": [
+              {
+                "alignmentPeriod": "60s",
+                "perSeriesAligner": "ALIGN_MEAN",
+                "crossSeriesReducer": "REDUCE_MAX"
+              }
+            ],
+            "comparison": "COMPARISON_GT",
+            "thresholdValue": "${LATENCY_P95_MS}",
+            "duration": "600s",
+            "trigger": {
+              "count": 1
+            }
+          }
+        }
+      ],
+      "notificationChannels": "${NOTIFICATION_CHANNELS}",
+      "userLabels": {
+        "framework": "f5",
+        "scope": "proxy",
+        "proxy": "try-accounts-v1"
+      },
+      "enabled": true
+    }
+  ]
+}
