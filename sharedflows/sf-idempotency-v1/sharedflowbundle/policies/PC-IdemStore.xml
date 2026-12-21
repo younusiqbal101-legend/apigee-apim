@@ -5,6 +5,6 @@
     <KeyFragment ref="idem.key"/>
   </CacheKey>
   <Scope>Global</Scope>
-  <ExpirySettings><TimeoutInSec ref="idem.ttl">86400</TimeoutInSec></ExpirySettings>
+  <ExpirySettings><TimeoutInSeconds ref="idem.ttl"/></ExpirySettings>
   <Source>idem.newEntry</Source>
 </PopulateCache>
