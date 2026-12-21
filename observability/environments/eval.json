@@ -1,14 +1,14 @@
 {
   "environment": "eval",
   "version": 2,
-  "generatedBy": "API Developer Portal (architect@example.com)",
-  "deploymentId": "0a107d1f-24c1-4991-b020-a7eb45d81a38",
+  "generatedBy": "API Developer Portal (ops@example.com)",
+  "deploymentId": "d1199261-16b1-4d5d-a23f-2b318120bd6a",
   "flowHooks": {
     "mode": "ATTACH",
     "hooks": {
       "PreProxyFlowHook": {
         "sharedFlow": "sf-hook-preproxy-v1",
-        "continueOnError": true
+        "continueOnError": false
       },
       "PostProxyFlowHook": {
         "sharedFlow": "sf-hook-postproxy-v1",
