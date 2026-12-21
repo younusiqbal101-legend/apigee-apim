@@ -1,0 +1,113 @@
+{
+  "kvm": "data-governance",
+  "apis": [
+    {
+      "class": "INTERNAL",
+      "proxy": "inventory-v1",
+      "design": "c00676bb-83aa-4b79-9358-b4710825cb3e",
+      "masked": 0,
+      "version": "1.0.0"
+    },
+    {
+      "class": "CONFIDENTIAL",
+      "proxy": "logistics-v1",
+      "design": "198ee304-94ac-44b9-b050-208aa67ed585",
+      "masked": 3,
+      "version": "1.0.0"
+    },
+    {
+      "class": "RESTRICTED",
+      "proxy": "payment-v1",
+      "design": "73ca3160-5494-41e3-bb5a-be5bd6c33f22",
+      "masked": 0,
+      "version": "1.0.0"
+    },
+    {
+      "class": "CONFIDENTIAL",
+      "proxy": "try-accounts-v1",
+      "design": "6d00b615-b4f7-493f-a58a-00e1be10b1eb",
+      "masked": 0,
+      "version": "1.0.0"
+    }
+  ],
+  "prune": true,
+  "schema": "apim-data v1",
+  "entries": [
+    {
+      "key": "A.inventory-v1",
+      "value": {
+        "class": "INTERNAL",
+        "masked": 0,
+        "schema": "apim-data v1",
+        "version": "1.0.0",
+        "retentionDays": 90
+      }
+    },
+    {
+      "key": "A.logistics-v1",
+      "value": {
+        "class": "CONFIDENTIAL",
+        "masked": 3,
+        "schema": "apim-data v1",
+        "version": "1.0.0",
+        "retentionDays": 30
+      }
+    },
+    {
+      "key": "A.payment-v1",
+      "value": {
+        "class": "RESTRICTED",
+        "masked": 0,
+        "schema": "apim-data v1",
+        "version": "1.0.0",
+        "retentionDays": 30
+      }
+    },
+    {
+      "key": "A.try-accounts-v1",
+      "value": {
+        "class": "CONFIDENTIAL",
+        "masked": 0,
+        "schema": "apim-data v1",
+        "version": "1.0.0",
+        "retentionDays": 30
+      }
+    }
+  ],
+  "debugMask": {
+    "variables": [
+      "request.formparam.client_secret",
+      "request.formparam.code_verifier",
+      "request.formparam.password",
+      "request.formparam.refresh_token",
+      "request.header.authorization",
+      "request.header.cookie",
+      "request.header.proxy-authorization",
+      "request.header.x-api-key",
+      "request.queryparam.apikey",
+      "response.header.set-cookie"
+    ],
+    "faultJSONPaths": [],
+    "requestJSONPaths": [
+      "$.client_secret",
+      "$.code_verifier",
+      "$.password",
+      "$.recipient",
+      "$.refresh_token"
+    ],
+    "responseJSONPaths": [
+      "$.access_token",
+      "$.client_secret",
+      "$.id_token",
+      "$.items[*].recipient",
+      "$.recipient",
+      "$.refresh_token"
+    ]
+  },
+  "generated": {
+    "by": "API Developer Portal (ops@example.com)",
+    "portal": "http://localhost:5173",
+    "deploymentId": "001842bd-a28f-4ed3-8673-2f77710765a6"
+  },
+  "environment": "eval"
+}
