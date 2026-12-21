@@ -1,0 +1,10 @@
+{
+  "schema": "apim-quality-gates v1",
+  "unitTests": "when-present",
+  "secretScan": "block",
+  "spectral": "off",
+  "apigeelintExcluded": "BN003",
+  "securityBaseline": "warn",
+  "apiTests": "warn",
+  "breakingChanges": "warn"
+}

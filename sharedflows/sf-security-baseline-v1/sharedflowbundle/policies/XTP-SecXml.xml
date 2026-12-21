@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<XMLThreatProtection continueOnError="true" enabled="true" name="XTP-SecXml">
+  <NameLimits>
+    <Element>64</Element>
+    <Attribute>64</Attribute>
+    <NamespacePrefix>32</NamespacePrefix>
+    <ProcessingInstructionTarget>32</ProcessingInstructionTarget>
+  </NameLimits>
+  <Source>request</Source>
+  <StructureLimits>
+    <NodeDepth>10</NodeDepth>
+    <AttributeCountPerElement>20</AttributeCountPerElement>
+    <NamespaceCountPerElement>5</NamespaceCountPerElement>
+    <ChildCount includeComment="true" includeElement="true" includeProcessingInstruction="true" includeText="true">200</ChildCount>
+  </StructureLimits>
+  <ValueLimits>
+    <Text>8192</Text>
+    <Attribute>1024</Attribute>
+    <NamespaceURI>256</NamespaceURI>
+    <Comment>512</Comment>
+    <ProcessingInstructionData>512</ProcessingInstructionData>
+  </ValueLimits>
+</XMLThreatProtection>

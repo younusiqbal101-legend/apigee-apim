@@ -1,7 +1,8 @@
-// Apigee X proxy pipeline – lint, bundle, import, deploy, wait, smoke test.
+// Apigee X proxy pipeline – quality gates (F8; F10 compat against the default branch), configuration check (F7), bundle, import, deploy, wait, release record (F8),
+// API tests generated from the contract (F9), smoke test.
 // Parameters (set by the portal-generated job): BRANCH, ARTIFACT_NAME, ARTIFACT_PATH, APIGEE_ENV, APIGEE_ORG,
 // PROXY_SERVICE_ACCOUNT (optional – needed for Google-authenticated backends and Cloud Logging)
-// Agent requirements: gcloud, jq, zip, curl, node (apigeelint)
+// Agent requirements: gcloud, jq, zip, curl, git, node 18+ (apigeelint, quality gates)
 pipeline {
   agent { label 'apigee' }
   options { timestamps(); timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds() }
@@ -18,10 +19,31 @@ pipeline {
         '''
       }
     }
-    stage('Lint') {
+    stage('Quality gates') {
+      // F8 golden pipeline: lint, secret scan, unit tests, Spectral (settings: ci/quality-gates.json) – same script as the release jobs
       steps {
         sh '''
-          npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex --excluded BN003
+          if [ -f ci/scripts/quality-gates.js ]; then
+            # F10 compat gate: compare contracts/<proxy>.json with the repository's default branch
+            BASE_REF=""
+            DEFAULT_BRANCH=$(git ls-remote --symref origin HEAD 2>/dev/null | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2}')
+            if [ -n "$DEFAULT_BRANCH" ] && git fetch --quiet --depth=1 origin "$DEFAULT_BRANCH" 2>/dev/null; then BASE_REF=FETCH_HEAD; fi
+            node ci/scripts/quality-gates.js gates --kind proxy --artifact "$ARTIFACT_NAME" --bundle "$ARTIFACT_PATH" --env "$APIGEE_ENV" --report gates-report.json ${BASE_REF:+--base-ref "$BASE_REF"}
+          else
+            npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex --excluded BN003
+          fi
+        '''
+      }
+    }
+    stage('Configuration check') {
+      // F7: every target server, environment KVM (+ keys) and property set the proxy uses must exist in APIGEE_ENV
+      when { expression { fileExists('ci/scripts/config-check.js') } }
+      steps {
+        sh '''
+          set +x
+          TOKEN=$(cat .token) ENV_URL="$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV" \
+            node ci/scripts/config-check.js --bundle "$ARTIFACT_PATH" --folder "$APIGEE_ENV" \
+              --platform-kvms "${PLATFORM_KVMS:-error-catalog,traffic-limits,observability-config}"
         '''
       }
     }
@@ -59,10 +81,58 @@ pipeline {
         '''
       }
     }
+    stage('Release record') {
+      // F8: one line the portal reads back (revision per environment, bundle hash, gate result); written before the smoke
+      // test because the revision is live from here on
+      steps {
+        sh '''
+          HASH=""; GATES=""
+          if [ -f gates-report.json ]; then HASH=$(jq -r .bundleHash gates-report.json); GATES=$(jq -r '.result | ascii_downcase' gates-report.json); fi
+          echo "apim-release kind=proxy artifact=$ARTIFACT_NAME env=$APIGEE_ENV rev=$(cat .revision)${HASH:+ bundle=$HASH} commit=$(git rev-parse --short=12 HEAD) action=deploy${GATES:+ gates=$GATES}" | tee .release-record
+        '''
+        script { currentBuild.description = readFile('.release-record').trim() }
+      }
+    }
+    stage('API tests') {
+      // F9: the contract tests the portal generated from the approved OpenAPI (tests/api/<proxy>.json), run against the
+      // revision just deployed (ci/scripts/api-tests.js). Test credentials are optional: Jenkins secret text apim-test-${params.ARTIFACT_NAME}
+      // (JSON, see the script header); without it the tests that need one are skipped. A failed run fails this build only
+      // when the apiTests gate in ci/quality-gates.json is "block"; the "apim-tests" line goes into the build description.
+      when { expression { fileExists("tests/api/${env.ARTIFACT_NAME ?: params.ARTIFACT_NAME}.json") && fileExists('ci/scripts/api-tests.js') } }
+      steps {
+        script {
+          def runTests = {
+            sh """
+              set +e
+              node ci/scripts/api-tests.js run --suite "tests/api/\${ARTIFACT_NAME}.json" --env "\${APIGEE_ENV}" --rev "\$(cat .revision)" \\
+                --org "\${APIGEE_ORG}" --token-file .token --profile full --report api-tests-report.json --record .test-record
+              echo \$? > .api-tests-exit
+            """
+          }
+          def credId = "apim-test-${params.ARTIFACT_NAME}"
+          try {
+            withCredentials([string(credentialsId: credId, variable: 'APIM_TEST_CREDENTIALS')]) { runTests() }
+          } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException e) {
+            echo "No Jenkins credential ${credId}: the tests that need a credential are skipped"
+            runTests()
+          }
+          def code = fileExists('.api-tests-exit') ? readFile('.api-tests-exit').trim() : '2'
+          if (code == '1') error 'API tests failed (apiTests gate: block)'
+          if (code != '0') unstable "API tests could not run (exit ${code})"
+        }
+      }
+    }
     stage('Smoke test') {
       when { expression { fileExists("tests/smoke/${params.ARTIFACT_NAME}.sh") } }
       steps { sh 'bash "tests/smoke/$ARTIFACT_NAME.sh" "$APIGEE_ENV"' }
     }
   }
-  post { always { sh 'rm -f .token' } }
+  post {
+    always {
+      archiveArtifacts artifacts: 'gates-report.json,api-tests-report.json', allowEmptyArchive: true
+      sh 'rm -f .token'
+      // F9: the test record line next to the release record (the portal reads both)
+      script { if (fileExists('.release-record') && fileExists('.test-record')) currentBuild.description = readFile('.release-record').trim() + '\n' + readFile('.test-record').trim() }
+    }
+  }
 }

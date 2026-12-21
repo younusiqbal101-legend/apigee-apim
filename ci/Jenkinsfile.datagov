@@ -1,0 +1,44 @@
+// Data governance pipeline (F3, run by the API Developer Portal for non-production environments).
+// Job name: apigee-datagov-platform (one job for the whole platform; production: apigee-datagov-platform-prod,
+// any branch to a non-prod environment: apigee-datagov-platform-branch, both Jenkinsfile.release-*).
+// Reads DATA_FILE from the latest commit of BRANCH (ci/scripts/apigee-deploy.sh, kind "datagov"):
+//   data/environments/<env>.json              REPLACES the environment's debug mask (baseline + every API's masked fields)
+//                                              and writes KVM data-governance A.<proxy>; A.* keys not in the file are deleted
+//   data/registrations/<env>/<proxy>.json      one API (its development request): its masks are ADDED, nothing is deleted
+// The debug mask hides the listed JSON paths and variables in Apigee debug sessions; A.<proxy> gives sf-logging-v1 the
+// data class of the API (dataClass in the structured log → log retention of the class).
+// Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= platform), DATA_FILE (empty = data/environments/<APIGEE_ENV>.json)
+// The files hold JSON paths, variable names and classes only – never data, never a secret.
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 20, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Checkout latest') {
+      steps {
+        script {
+          deleteDir()
+          def scmVars = checkout scm
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          def target = (params.APIGEE_ENV ?: '').trim()
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (!target) error 'APIGEE_ENV is required'
+          if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+            error 'Production is applied only by apigee-datagov-platform-prod from the default branch'
+          }
+          currentBuild.description = "datagov ${params.DATA_FILE ?: 'environment'} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
+        }
+      }
+    }
+    stage('Apply mask set and data classes') {
+      steps {
+        withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+          sh '''
+            KIND=datagov DEPLOY_ENV="$APIGEE_ENV" DEPLOY_ORG="$APIGEE_ORG" CONFIG_FOLDER="$APIGEE_ENV" DATA_FILE="${DATA_FILE:-}" \
+              bash ci/scripts/apigee-deploy.sh
+          '''
+        }
+      }
+    }
+  }
+}

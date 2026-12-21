@@ -8,17 +8,17 @@
 //  - Always deploys the NEWEST commit of the chosen branch. Files are read from the checkout at build time
 //    (see ci/scripts/apigee-deploy.sh), so edited and newly added files are always included.
 //    Target servers and KVMs use targetservers/<TARGET_ENV>/ and kvms/<TARGET_ENV>/; error sets use errors/sets/<artifact>.json, traffic limit sets traffic/sets/<artifact>.json.
-//  - Kind and artifact come from the job name: apigee-<kind>-<artifact>-branch (kind = proxy | sharedflow | targetserver | kvm | errors | traffic | observability)
+//  - Kind and artifact come from the job name: apigee-<kind>-<artifact>-branch (kind = proxy | sharedflow | targetserver | kvm | propertyset | errors | traffic | observability | security | datagov)
 //
 // Job parameters (set by the portal): BRANCH, TARGET_ENV, APIGEE_ORG, PROXY_SERVICE_ACCOUNT, GIT_CREDENTIALS_ID,
 //                                    PRUNE_ENTRIES (kvm only)
 // Optional Jenkins global property APIGEE_PROD_ENV: when set, that environment is refused as well.
 //
-// Agent requirements: git, gcloud, jq, zip, curl, node (apigeelint)
+// Agent requirements: git, gcloud, jq, zip, unzip, curl, node 18+ (apigeelint, quality gates)
 
 @NonCPS
 def parseJobName(String name) {
-  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|errors|traffic|observability)-(.+)-branch$/
+  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|propertyset|errors|traffic|observability|security|datagov)-(.+)-branch$/
   return m.matches() ? [m.group(1), m.group(2)] : null
 }
 
@@ -90,7 +90,15 @@ pipeline {
     }
   }
   post {
-    success { echo "Released ${env.KIND} ${env.ARTIFACT_NAME} from ${env.WANTED_BRANCH} @ ${env.DEPLOY_COMMIT} to ${env.DEPLOY_ENV}" }
-    always { sh 'rm -f bundle.zip' }
+    success {
+      echo "Released ${env.KIND} ${env.ARTIFACT_NAME} from ${env.WANTED_BRANCH} @ ${env.DEPLOY_COMMIT} to ${env.DEPLOY_ENV}"
+    }
+    always {
+      // F8: the release record line (revision, bundle hash, gates) becomes the build description, also when the smoke test
+      // failed (the revision is live then); the portal reads it
+      script { if (fileExists('.release-record')) currentBuild.description = readFile('.release-record').trim() }
+      archiveArtifacts artifacts: 'gates-report.json', allowEmptyArchive: true
+      sh 'rm -f bundle.zip'
+    }
   }
 }

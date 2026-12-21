@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PopulateCache continueOnError="true" enabled="true" name="PC-IdemStore">
+  <CacheKey>
+    <Prefix>sf-idempotency-v1</Prefix>
+    <KeyFragment ref="idem.key"/>
+  </CacheKey>
+  <Scope>Global</Scope>
+  <ExpirySettings><TimeoutInSeconds ref="idem.ttl"/></ExpirySettings>
+  <Source>idem.newEntry</Source>
+</PopulateCache>

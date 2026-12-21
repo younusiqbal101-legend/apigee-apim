@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a missing KVM or entry means "no profile" (security-resolve.js decides with SETTINGS).
+     ExpiryTimeInSecs caches entries for 5 minutes, so a deployed change is live within 5 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-SecGet" mapIdentifier="security-profiles">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="secbase.kvm.settings">
+    <Key><Parameter>SETTINGS</Parameter></Key>
+  </Get>
+  <Get assignTo="secbase.kvm.entry">
+    <Key><Parameter ref="secbase.kvm.proxyKey"/></Key>
+  </Get>
+</KeyValueMapOperations>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="false" enabled="true" timeLimit="200" name="JS-SecThreatCheck">
+  <ResourceURL>jsc://security-threat-check.js</ResourceURL>
+</Javascript>

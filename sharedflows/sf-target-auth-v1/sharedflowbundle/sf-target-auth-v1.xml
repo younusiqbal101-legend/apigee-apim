@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-target-auth-v1">
+  <DisplayName>sf-target-auth-v1</DisplayName>
+  <Description>Mediation patterns (F6): backend authentication – OAuth 2.0 client credentials with token caching, HTTP Basic or an API key, credentials from the target-auth KVM (Secret Manager)</Description>
+</SharedFlowBundle>

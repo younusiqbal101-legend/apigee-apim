@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F3 Data governance: the API's data class {class, retentionDays, masked, version} from KVM data-governance
+     (environment scope, written by apigee-datagov-platform). Missing KVM / key = dataClass null in the log (continueOnError).
+     Cached 5 minutes. obs-build-log.js copies only the class into the entry (Cloud Logging routes it to the class's retention). -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-DataGetClass" mapIdentifier="data-governance">
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="data.kvm.api">
+    <Key><Parameter ref="data.kvm.key"/></Key>
+  </Get>
+  <Scope>environment</Scope>
+</KeyValueMapOperations>

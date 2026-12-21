@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="false" enabled="true" timeLimit="200" name="JS-TaResolve">
+  <ResourceURL>jsc://target-auth-resolve.js</ResourceURL>
+</Javascript>

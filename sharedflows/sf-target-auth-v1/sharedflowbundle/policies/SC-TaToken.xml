@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: target-auth-token.js turns any failure into TARGET_AUTH_TOKEN (502), without the response body. -->
+<ServiceCallout continueOnError="true" enabled="true" name="SC-TaToken">
+  <Request clearPayload="false" variable="targetauth.tokenRequest"/>
+  <Response>targetauth.tokenResponse</Response>
+  <HTTPTargetConnection>
+    <Properties>
+      <Property name="success.codes">1xx,2xx,3xx,4xx,5xx</Property>
+    </Properties>
+    <URL>https://token.invalid/</URL>
+  </HTTPTargetConnection>
+  <Timeout>5000</Timeout>
+</ServiceCallout>

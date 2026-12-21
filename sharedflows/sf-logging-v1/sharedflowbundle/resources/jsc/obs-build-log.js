@@ -8,6 +8,8 @@
  * written from Secret Manager by the observability pipeline). Without a salt the IP is not logged at all
  * (an unsalted hash of an IPv4 address can be reversed).
  *
+ * dataClass (F3): the API's data class from KVM data-governance – Cloud Logging routes the entry to the retention of the class.
+ *
  * OUTPUT: obs.log.message (JSON string for ML-CloudLogging)
  */
 (function () {
@@ -40,6 +42,18 @@
     return String(h.digest()).toLowerCase().substring(0, 32);
   }
 
+  /** F3: data class of the API from KVM data-governance (A.<proxy>), only the class name; null when not registered. */
+  function dataClass() {
+    var raw = str("data.kvm.api");
+    if (raw === "") return null;
+    try {
+      var c = String(JSON.parse(raw).class || "").toUpperCase();
+      return /^(PUBLIC|INTERNAL|CONFIDENTIAL|RESTRICTED)$/.test(c) ? c : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   var r = function (k) { return str("obs.result." + k); };
   var entry = {
     schemaVersion: 1,
@@ -68,7 +82,8 @@
     latencyTargetMs: intOrNull(r("latencyTargetMs")),
     latencyBucket: r("latencyBucket"),
     backendCalled: r("backendCalled") === "true",
-    clientIpHash: ipHash()
+    clientIpHash: ipHash(),
+    dataClass: dataClass()
   };
   context.setVariable("obs.log.message", JSON.stringify(entry));
 })();

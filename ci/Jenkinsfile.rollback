@@ -1,0 +1,82 @@
+// ROLLBACK to an earlier revision (F8). Nothing is rebuilt: the revision already exists in the org.
+// Two jobs use this file:
+//   apigee-rollback-platform        non-production; run by the API Developer Portal (Releases → API → Roll back)
+//   apigee-rollback-platform-prod   PRODUCTION; started by hand only (the portal shows the parameters), approval step,
+//                                   uses the production settings (Jenkins global properties, as the -prod release jobs):
+//                                   APIGEE_PROD_ENV (required), APIGEE_PROD_ORG, APIGEE_PROD_CREDENTIALS_ID,
+//                                   APIGEE_PROD_PROXY_SERVICE_ACCOUNT, APIGEE_PROD_APPROVERS
+// Parameters: ARTIFACT_KIND (proxy|sharedflow), ARTIFACT_NAME, REVISION, APIGEE_ORG, PROXY_SERVICE_ACCOUNT,
+//             APIGEE_ENV (non-production job only), CHANGE_TICKET (production job), REQUEST_ID (portal request)
+// Proxies are checked against the environment's configuration first (F7). Smoke test afterwards when present.
+// Agent requirements: git, gcloud, jq, unzip, curl, node 18+
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 45, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Resolve target') {
+      steps {
+        script {
+          deleteDir()
+          checkout scm
+          if (!(params.REVISION ?: '').trim().isInteger()) error 'REVISION must be a revision number'
+          if (!(params.ARTIFACT_KIND in ['proxy', 'sharedflow'])) error 'ARTIFACT_KIND must be proxy or sharedflow'
+          env.PRODUCTION = env.JOB_BASE_NAME.endsWith('-prod') ? 'true' : 'false'
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (env.PRODUCTION == 'true') {
+            if (!prodEnv) error 'The production environment is not configured yet: set the Jenkins global property APIGEE_PROD_ENV'
+            if (!(params.CHANGE_TICKET ?: '').trim()) error 'CHANGE_TICKET is required for a production rollback'
+            def prodOrg = env.APIGEE_PROD_ORG?.trim()
+            env.DEPLOY_ENV = prodEnv
+            env.DEPLOY_ORG = prodOrg ?: params.APIGEE_ORG
+            env.DEPLOY_SA = env.APIGEE_PROD_PROXY_SERVICE_ACCOUNT?.trim() ?: (prodOrg ? '' : (params.PROXY_SERVICE_ACCOUNT ?: ''))
+            env.DEPLOY_CREDENTIALS_ID = env.APIGEE_PROD_CREDENTIALS_ID?.trim() ?: 'apigee-deployer-sa'
+            env.CONFIG_FOLDER = 'prod'
+          } else {
+            def target = (params.APIGEE_ENV ?: '').trim()
+            if (!target) error 'APIGEE_ENV is required'
+            if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+              error 'Production rollbacks run in apigee-rollback-platform-prod (approval step)'
+            }
+            env.DEPLOY_ENV = target
+            env.DEPLOY_ORG = params.APIGEE_ORG
+            env.DEPLOY_SA = params.PROXY_SERVICE_ACCOUNT ?: ''
+            env.DEPLOY_CREDENTIALS_ID = 'apigee-deployer-sa'
+            env.CONFIG_FOLDER = target
+          }
+          if (!env.DEPLOY_ORG) error 'No Apigee org: set APIGEE_PROD_ORG or the APIGEE_ORG job parameter'
+          currentBuild.description = "rollback ${params.ARTIFACT_KIND} ${params.ARTIFACT_NAME} -> r${params.REVISION} in ${env.DEPLOY_ENV}" +
+            (params.CHANGE_TICKET ? " [${params.CHANGE_TICKET}]" : '') + (params.REQUEST_ID ? " (${params.REQUEST_ID})" : '')
+        }
+      }
+    }
+    stage('Approval') {
+      when { expression { env.PRODUCTION == 'true' } }
+      steps {
+        script {
+          def msg = "ROLL BACK ${params.ARTIFACT_KIND} '${params.ARTIFACT_NAME}' in PRODUCTION (${env.DEPLOY_ORG} / ${env.DEPLOY_ENV}) " +
+                    "to revision ${params.REVISION}\nChange ticket: ${params.CHANGE_TICKET}"
+          def approvers = env.APIGEE_PROD_APPROVERS?.trim()
+          timeout(time: 30, unit: 'MINUTES') {
+            if (approvers) input(message: msg, ok: 'Roll back production', submitter: approvers)
+            else input(message: msg, ok: 'Roll back production')
+          }
+        }
+      }
+    }
+    stage('Deploy revision') {
+      steps {
+        withCredentials([file(credentialsId: env.DEPLOY_CREDENTIALS_ID, variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+          sh 'KIND=revision ACTION=rollback bash ci/scripts/apigee-deploy.sh'
+        }
+      }
+    }
+    stage('Smoke test') {
+      when { expression { params.ARTIFACT_KIND == 'proxy' && fileExists("tests/smoke/${params.ARTIFACT_NAME}.sh") } }
+      steps { sh 'bash "tests/smoke/$ARTIFACT_NAME.sh" "$DEPLOY_ENV"' }
+    }
+  }
+  post {
+    always { script { if (fileExists('.release-record')) currentBuild.description = readFile('.release-record').trim() } }
+  }
+}

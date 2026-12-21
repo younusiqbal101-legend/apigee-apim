@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PopulateCache continueOnError="true" enabled="true" name="PC-CacheStore">
+  <CacheKey>
+    <Prefix>sf-cache-v1</Prefix>
+    <KeyFragment ref="cache.key"/>
+  </CacheKey>
+  <Scope>Global</Scope>
+  <ExpirySettings><TimeoutInSeconds ref="cache.ttl"/></ExpirySettings>
+  <Source>cache.newEntry</Source>
+</PopulateCache>

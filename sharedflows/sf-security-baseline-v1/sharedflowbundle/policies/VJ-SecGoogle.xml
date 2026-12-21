@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- system-gcp: Google-signed ID token of a service account; the allowed accounts are checked in security-identity.js -->
+<VerifyJWT continueOnError="true" enabled="true" name="VJ-SecGoogle">
+  <Algorithm>RS256</Algorithm>
+  <PublicKey>
+    <JWKS uri="https://www.googleapis.com/oauth2/v3/certs"/>
+  </PublicKey>
+  <Issuer>https://accounts.google.com</Issuer>
+  <Audience ref="secbase.google.audience"/>
+  <TimeAllowance>60s</TimeAllowance>
+</VerifyJWT>
