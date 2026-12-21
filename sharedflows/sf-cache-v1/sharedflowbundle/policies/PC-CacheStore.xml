@@ -5,6 +5,6 @@
     <KeyFragment ref="cache.key"/>
   </CacheKey>
   <Scope>Global</Scope>
-  <ExpirySettings><TimeoutInSec ref="cache.ttl">60</TimeoutInSec></ExpirySettings>
+  <ExpirySettings><TimeoutInSeconds ref="cache.ttl"/></ExpirySettings>
   <Source>cache.newEntry</Source>
 </PopulateCache>
