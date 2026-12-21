@@ -67,6 +67,7 @@ Platform shared flows that the portal references (deploy once per environment):
 | `sf-target-auth-v1` | F6 pattern: backend authentication – OAuth client credentials with token cache, Basic or API key from the `target-auth` KVM (credentials from Secret Manager, `private.*` only); errors `PATTERN.TARGET_AUTH_*` (portal Guide 25) | ✅ included |
 | `sf-cache-v1` | F6 pattern: per-consumer response cache for GET operations, `X-Cache` HIT / MISS; a hit skips the backend through the proxy's `pattern-short-circuit` RouteRule (portal Guide 25) | ✅ included |
 | `sf-idempotency-v1` | F6 pattern: `Idempotency-Key` on create operations – replay of the first 2xx answer, 422 on a reused key (portal Guide 25) | ✅ included |
+| `sf-config-lookup-v1` | Configuration management: returns the value of one key of an environment KVM (`config.input.kvm` / `config.input.key`); secrets (and keys listed in the KVM entry `config.maskedKeys`) only into `private.*`; platform KVMs refused; `CONFIG.CONFIG_LOOKUP_INVALID` / `CONFIG.CONFIG_KEY_NOT_FOUND` through `sf-error-handler-v1` (portal Guide 31) | ✅ included |
 | `sf-traffic-policy-v1` | Traffic framework (F4): backend protection + per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM; 429 / 403 through `sf-error-handler-v1` (see portal Guide 11) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |
 | `sf-response-cache-v1` | Response cache keyed by client_id + path | build per platform standard |
@@ -114,6 +115,16 @@ reads it; do not edit it.
 | `apigee-rollback-platform-prod` | started by a person: production rollback with approval and a required `CHANGE_TICKET` |
 
 Production promotions use the normal `apigee-<kind>-<name>-prod` job; the portal compares its bundle hash with the tested release.
+
+## Configuration management (environment KVM entries)
+
+`kvms/<env>/<kvm>.json` files of API configuration KVMs are written by the portal (KVM Configuration page) key by key, after a
+second person approved each change: other keys of a file stay as they are, secrets are only `valueFrom.secretManager`
+references, and the entry `config.maskedKeys` lists the secret keys (read by `sf-config-lookup-v1`). Do not edit these entries
+by hand – change them in the portal. The portal deploys them with `apigee-config-platform` (branch `portal/kvm-config-<env>`);
+production through `apigee-kvm-<kvm>-prod` after the merge. Proxies read a value with a FlowCallout to `sf-config-lookup-v1`;
+`ci/scripts/config-check.js` checks before a release that the keys they read exist in the target environment.
+Deploy `sf-config-lookup-v1` after `sf-error-handler-v1` (it raises through it).
 
 ## Mediation patterns (F6)
 

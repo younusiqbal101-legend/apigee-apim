@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The KVM is chosen at runtime (MapName ref). continueOnError: a missing KVM or key is reported by config-result.js
+     (CONFIG_KEY_NOT_FOUND). The value is read into a private.* variable first; config-result.js decides where it goes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-CfgGet">
+  <MapName ref="config.kvm"/>
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>120</ExpiryTimeInSecs>
+  <Get assignTo="private.config.raw"><Key><Parameter ref="config.key"/></Key></Get>
+  <Get assignTo="config.maskedKeys"><Key><Parameter>config.maskedKeys</Parameter></Key></Get>
+</KeyValueMapOperations>

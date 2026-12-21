@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-config-lookup-v1">
+  <DisplayName>sf-config-lookup-v1</DisplayName>
+  <Description>Configuration management: returns the value of one key of an environment KVM (KVM name + key name in, value out); values maintained in the portal's KVM configuration catalogue</Description>
+</SharedFlowBundle>
