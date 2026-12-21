@@ -1,0 +1,31 @@
+{
+  "schema": "apim-data v1",
+  "logId": "apigee-api-transactions",
+  "note": "Route each class to a Cloud Logging bucket with this retention (sink with the filter); ${PROJECT} = the Apigee org project. Entries of proxies without an A.<proxy> key have dataClass null and stay in _Default.",
+  "classes": [
+    {
+      "class": "CONFIDENTIAL",
+      "retentionDays": 30,
+      "bucket": "apim-logs-confidential",
+      "filter": "logName=\"projects/${PROJECT}/logs/apigee-api-transactions\" AND jsonPayload.dataClass=\"CONFIDENTIAL\""
+    },
+    {
+      "class": "INTERNAL",
+      "retentionDays": 90,
+      "bucket": "apim-logs-internal",
+      "filter": "logName=\"projects/${PROJECT}/logs/apigee-api-transactions\" AND jsonPayload.dataClass=\"INTERNAL\""
+    },
+    {
+      "class": "PUBLIC",
+      "retentionDays": 365,
+      "bucket": "apim-logs-public",
+      "filter": "logName=\"projects/${PROJECT}/logs/apigee-api-transactions\" AND jsonPayload.dataClass=\"PUBLIC\""
+    },
+    {
+      "class": "RESTRICTED",
+      "retentionDays": 30,
+      "bucket": "apim-logs-restricted",
+      "filter": "logName=\"projects/${PROJECT}/logs/apigee-api-transactions\" AND jsonPayload.dataClass=\"RESTRICTED\""
+    }
+  ]
+}
