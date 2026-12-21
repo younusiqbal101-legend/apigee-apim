@@ -16,7 +16,7 @@
     context.setVariable("targetauth.result.reason", "INTERNAL_SERVER_ERROR");
     context.setVariable("targetauth.result.message", message);
   }
-  var NEEDS = { "oauth2-cc": ["clientId", "clientSecret"], "basic": ["username", "password"], "apikey": ["apiKey"] };
+  var NEEDS = { "oauth2-cc": ["clientId", "clientSecret"], basic: ["username", "password"], apikey: ["apiKey"] };
 
   context.setVariable("targetauth.result.raise", "false");
   context.setVariable("targetauth.tokenCached", "true");
