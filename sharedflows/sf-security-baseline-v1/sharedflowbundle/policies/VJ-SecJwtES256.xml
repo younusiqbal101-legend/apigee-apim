@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- internal-jwt / public-pkce: issuer, JWKS and audience from the proxy's entry (per environment); exp / nbf always -->
+<VerifyJWT continueOnError="true" enabled="true" name="VJ-SecJwtES256">
+  <Algorithm>ES256</Algorithm>
+  <PublicKey>
+    <JWKS uriRef="secbase.jwt.jwksUri"/>
+  </PublicKey>
+  <Issuer ref="secbase.jwt.issuer"/>
+  <Audience ref="secbase.jwt.audience"/>
+  <TimeAllowance>60s</TimeAllowance>
+</VerifyJWT>

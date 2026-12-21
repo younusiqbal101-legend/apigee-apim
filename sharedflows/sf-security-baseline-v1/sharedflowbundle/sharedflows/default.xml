@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Security profiles framework (F2), managed in the API Developer Portal (Security). Owner: Security (profiles, settings);
+  APIM architecture builds and versions this shared flow and the flow-hook setup.
+  Runs from the Pre-proxy flow hook (sf-hook-preproxy-v1, after sf-trace-context-v1), before any proxy logic.
+
+  KVM "security-profiles" (environment scope, cached 5 minutes), written by apigee-security-platform:
+    SETTINGS     {"requireProfile","unregisteredThreat","maxPayloadBytes"}
+    P.<proxy>    the proxy's resolved profile: {"profile","mechanism","mtls","certBinding","cors","scopes",
+                 "jwt":{"issuer","jwksUri","audience","algorithms"}, "google":{"audience","serviceAccounts"},
+                 "threat":{"json","xml","regex","maxPayloadBytes"}}   or an exception {"exception":true,"rule","validTo"}
+
+  1. header hygiene (identity headers the platform sets for backends cannot come from the client)
+  2. resolve: payload size, mTLS signal, credentials present, JWT algorithm allowed
+  3. threat protection: JSON / XML structure, injection patterns in path and query
+  4. authentication of the profile: VerifyAPIKey | OAuthV2 VerifyAccessToken (+ certificate binding) | VerifyJWT | Google ID token
+  5. identity: secbase.applied / clientId / subject / scopes / claims, X-Apim-* headers to the backend
+
+  Proxies generated with a profile refuse the call unless secbase.applied = true and secbase.profile is theirs.
+  ERRORS through sf-error-handler-v1, system AUTH (MISSING_CREDENTIALS, INVALID_API_KEY, INVALID_TOKEN, TOKEN_EXPIRED,
+  CERT_REQUIRED, FORBIDDEN, INSUFFICIENT_SCOPE, PROFILE_MISSING, PAYLOAD_TOO_LARGE, THREAT_DETECTED).
+-->
+<SharedFlow name="default">
+  <Step><Name>AM-SecHeaderHygiene</Name></Step>
+  <Step><Name>AM-SecPrepare</Name></Step>
+  <Step><Name>KVM-SecGet</Name></Step>
+  <Step><Name>JS-SecResolve</Name></Step>
+  <Step><Name>FC-SecRaise</Name><Condition>secbase.result.raise = "true"</Condition></Step>
+
+  <!-- threat protection -->
+  <Step><Name>JTP-SecJson</Name><Condition>(secbase.apply.json = "true") and (request.header.Content-Type ~~ "(?i).*json.*")</Condition></Step>
+  <Step><Name>XTP-SecXml</Name><Condition>(secbase.apply.xml = "true") and (request.header.Content-Type ~~ "(?i).*xml.*")</Condition></Step>
+  <Step><Name>REP-SecInjection</Name><Condition>secbase.apply.regex = "true"</Condition></Step>
+  <Step><Name>JS-SecThreatCheck</Name><Condition>(secbase.apply.json = "true") or (secbase.apply.xml = "true") or (secbase.apply.regex = "true")</Condition></Step>
+  <Step><Name>FC-SecRaise</Name><Condition>secbase.result.raise = "true"</Condition></Step>
+
+  <!-- authentication of the profile -->
+  <Step><Name>VA-SecApiKey</Name><Condition>secbase.apply.apikey = "true"</Condition></Step>
+  <Step><Name>OA-SecVerifyToken</Name><Condition>secbase.apply.oauth = "true"</Condition></Step>
+  <Step><Name>VJ-SecJwtRS256</Name><Condition>secbase.apply.jwt = "RS256"</Condition></Step>
+  <Step><Name>VJ-SecJwtES256</Name><Condition>secbase.apply.jwt = "ES256"</Condition></Step>
+  <Step><Name>VJ-SecGoogle</Name><Condition>secbase.apply.google = "true"</Condition></Step>
+  <Step><Name>JS-SecIdentity</Name><Condition>secbase.apply.auth = "true"</Condition></Step>
+  <Step><Name>FC-SecRaise</Name><Condition>secbase.result.raise = "true"</Condition></Step>
+  <Step><Name>FC-SecCertBinding</Name><Condition>(secbase.applied = "true") and (secbase.apply.certBinding = "true")</Condition></Step>
+  <Step><Name>AM-SecIdentityHeaders</Name><Condition>secbase.applied = "true"</Condition></Step>
+</SharedFlow>

@@ -3,9 +3,11 @@
   Pre-proxy flow hook wrapper. Apigee allows ONE shared flow per flow hook, so the platform attaches this wrapper and
   adds framework steps to it instead of re-attaching the hook (observability/environments/<env>.json, Jenkins
   apigee-observability-platform). Owner: APIM architecture (ARCH). Keep observability steps continueOnError.
-    1. F5 sf-trace-context-v1 : traceparent + X-Correlation-ID
-    (F2 sf-security-baseline will be added after it)
+    1. F5 sf-trace-context-v1    : traceparent + X-Correlation-ID (continueOnError)
+    2. F2 sf-security-baseline-v1: threat protection + the proxy's security profile (NOT continueOnError; the
+                                   security-profiles KVM decides per proxy – without an entry it only applies SETTINGS)
 -->
 <SharedFlow name="default">
   <Step><Name>FC-TraceContext</Name></Step>
+  <Step><Name>FC-SecurityBaseline</Name></Step>
 </SharedFlow>

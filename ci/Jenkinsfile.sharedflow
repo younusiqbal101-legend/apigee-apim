@@ -10,8 +10,17 @@ pipeline {
     stage('Auth') {
       steps { sh 'gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet && gcloud auth print-access-token > .token' }
     }
-    stage('Lint') {
-      steps { sh 'npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex' }
+    stage('Quality gates') {
+      // F8 golden pipeline: lint, secret scan, unit tests (settings: ci/quality-gates.json)
+      steps {
+        sh '''
+          if [ -f ci/scripts/quality-gates.js ]; then
+            node ci/scripts/quality-gates.js gates --kind sharedflow --artifact "$ARTIFACT_NAME" --bundle "$ARTIFACT_PATH" --report gates-report.json
+          else
+            npx --yes apigeelint@2 -s "$ARTIFACT_PATH" -f table.js --profile apigeex
+          fi
+        '''
+      }
     }
     stage('Import & Deploy') {
       steps {
@@ -21,6 +30,7 @@ pipeline {
           (cd "$(dirname "$ARTIFACT_PATH")" && zip -qr "$WORKSPACE/sf.zip" sharedflowbundle)
           REV=$(curl -sfS -X POST -H "Authorization: Bearer $(cat .token)" -F "file=@sf.zip" \
             "$APIGEE_API/organizations/$APIGEE_ORG/sharedflows?name=$ARTIFACT_NAME&action=import" | jq -r .revision)
+          echo "$REV" > .revision
           SA_PARAM=""
           [ -n "${PROXY_SERVICE_ACCOUNT:-}" ] && SA_PARAM="&serviceAccount=$PROXY_SERVICE_ACCOUNT"
           curl -sfS -X POST -d "" -H "Authorization: Bearer $(cat .token)" \
@@ -37,6 +47,21 @@ pipeline {
         '''
       }
     }
+    stage('Release record') {
+      steps {
+        sh '''
+          HASH=""; GATES=""
+          if [ -f gates-report.json ]; then HASH=$(jq -r .bundleHash gates-report.json); GATES=$(jq -r '.result | ascii_downcase' gates-report.json); fi
+          echo "apim-release kind=sharedflow artifact=$ARTIFACT_NAME env=$APIGEE_ENV rev=$(cat .revision)${HASH:+ bundle=$HASH} commit=$(git rev-parse --short=12 HEAD) action=deploy${GATES:+ gates=$GATES}" | tee .release-record
+        '''
+        script { currentBuild.description = readFile('.release-record').trim() }
+      }
+    }
   }
-  post { always { sh 'rm -f .token' } }
+  post {
+    always {
+      archiveArtifacts artifacts: 'gates-report.json', allowEmptyArchive: true
+      sh 'rm -f .token'
+    }
+  }
 }

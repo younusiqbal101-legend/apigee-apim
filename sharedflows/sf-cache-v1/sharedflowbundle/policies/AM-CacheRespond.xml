@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The backend was skipped (RouteRule without target): the stored answer becomes the response. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-CacheRespond">
+  <Set>
+    <StatusCode>{cache.status}</StatusCode>
+    <Headers>
+      <Header name="Content-Type">{cache.contentType}</Header>
+      <Header name="X-Cache">HIT</Header>
+    </Headers>
+    <Payload>{cache.body}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

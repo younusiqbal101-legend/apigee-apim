@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- partner-mtls-oauth: the client certificate presented at the load balancer must be the one registered on the app -->
+<FlowCallout continueOnError="false" enabled="true" name="FC-SecCertBinding">
+  <SharedFlowBundle>sf-mtls-cert-binding-v1</SharedFlowBundle>
+</FlowCallout>

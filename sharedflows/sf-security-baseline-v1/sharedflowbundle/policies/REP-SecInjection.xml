@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Injection patterns in the path and the query string (SQL, script, path traversal). Body content is checked by the
+     JSON / XML threat protection and the OpenAPI validation of the proxy. -->
+<RegularExpressionProtection continueOnError="true" enabled="true" name="REP-SecInjection">
+  <Source>request</Source>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <URIPath>
+    <Pattern>(?i)(%2e%2e|\.\.)(%2f|/|%5c|\\)</Pattern>
+  </URIPath>
+  <!-- the query string is URL-encoded: each pattern also matches the encoded form -->
+  <Variable name="request.querystring">
+    <Pattern>(?i)(%3c|&lt;)(%20|\+|\s)*script</Pattern>
+    <Pattern>(?i)\bunion(%20|\+|\s)+(all(%20|\+|\s)+)?select\b</Pattern>
+    <Pattern>(?i)(%3b|;)(%20|\+|\s)*(drop|delete|insert|update|shutdown)(%20|\+|\s)</Pattern>
+    <Pattern>(?i)(%2e%2e|\.\.)(%2f|/|%5c|\\)</Pattern>
+  </Variable>
+</RegularExpressionProtection>

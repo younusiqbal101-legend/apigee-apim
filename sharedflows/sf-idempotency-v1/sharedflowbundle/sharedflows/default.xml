@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Mediation patterns framework (F6): Idempotency-Key (design guidelines §12.2). Called twice by FlowCallouts the portal
+  generates for the create operations chosen in the development request (Patterns → Idempotency), never by hand:
+    1. at the END of the operation's request flow (after authentication, scopes and traffic)   idem.input.phase = check
+    2. at the START of the ProxyEndpoint PostFlow response                                     idem.input.phase = respond
+  A replay skips the backend: the proxy's RouteRule without a target matches idem.result.replay = "true".
+
+  INPUT (FlowCallout <Parameters>):
+    idem.input.phase       check | respond                                                      (required)
+    idem.input.operation   operationId                                                          (check)
+    idem.input.ttl         seconds a key is remembered, 60–604800 (default 86400)               (check)
+    idem.input.required    true = a request without Idempotency-Key is refused (400)            (check)
+
+  KEY = proxy | operation | consumer | Idempotency-Key; the record holds the SHA-256 of the request payload and the
+  first 2xx answer (status, Content-Type, Location, body up to 256 KB).
+    same key, same payload      → the stored answer, header Idempotent-Replayed: true
+    same key, other payload     → 422 PATTERN.IDEMPOTENCY_KEY_REUSED
+  Two identical requests at the same moment can both reach the backend (no lock in v1): the backend still dedupes.
+  Data class rule (F3): refused for APIs whose class is never cached (RESTRICTED) – answers are kept in the cache.
+
+  ERRORS through sf-error-handler-v1, system PATTERN: IDEMPOTENCY_KEY_MISSING 400, IDEMPOTENCY_KEY_INVALID 400,
+  IDEMPOTENCY_KEY_REUSED 422.
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-IdemKey</Name><Condition>idem.input.phase = "check"</Condition></Step>
+  <Step><Name>FC-IdemRaise</Name><Condition>idem.result.raise = "true"</Condition></Step>
+  <Step><Name>LC-IdemLookup</Name><Condition>(idem.input.phase = "check") and (idem.key != null)</Condition></Step>
+  <Step><Name>JS-IdemDecide</Name><Condition>(idem.input.phase = "check") and (idem.key != null)</Condition></Step>
+  <Step><Name>FC-IdemRaise</Name><Condition>idem.result.raise = "true"</Condition></Step>
+  <Step><Name>AM-IdemReplay</Name><Condition>(idem.input.phase = "respond") and (idem.result.replay = "true")</Condition></Step>
+  <Step><Name>JS-IdemEntry</Name><Condition>(idem.input.phase = "respond") and (idem.result.replay != "true") and (idem.key != null)</Condition></Step>
+  <Step><Name>PC-IdemStore</Name><Condition>(idem.input.phase = "respond") and (idem.store = "true")</Condition></Step>
+</SharedFlow>

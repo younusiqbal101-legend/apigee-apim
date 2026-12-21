@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a missing KVM or entry is reported by target-auth-resolve.js (TARGET_AUTH_CONFIG).
+     Encrypted values go to private.* variables (masked in debug sessions). Entries are cached for 5 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-TaGet" mapIdentifier="target-auth">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="targetauth.kvm.config"><Key><Parameter ref="targetauth.kvm.cfgKey"/></Key></Get>
+  <Get assignTo="private.targetauth.clientId"><Key><Parameter ref="targetauth.kvm.clientIdKey"/></Key></Get>
+  <Get assignTo="private.targetauth.clientSecret"><Key><Parameter ref="targetauth.kvm.clientSecretKey"/></Key></Get>
+  <Get assignTo="private.targetauth.username"><Key><Parameter ref="targetauth.kvm.usernameKey"/></Key></Get>
+  <Get assignTo="private.targetauth.password"><Key><Parameter ref="targetauth.kvm.passwordKey"/></Key></Get>
+  <Get assignTo="private.targetauth.apiKey"><Key><Parameter ref="targetauth.kvm.apiKeyKey"/></Key></Get>
+</KeyValueMapOperations>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-security-baseline-v1">
+  <DisplayName>sf-security-baseline-v1</DisplayName>
+  <Description>Security profiles framework (F2): threat protection and the authentication of the proxy's security profile, run from the Pre-proxy flow hook (security-profiles KVM)</Description>
+</SharedFlowBundle>

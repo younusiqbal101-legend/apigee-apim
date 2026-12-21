@@ -5,9 +5,9 @@
 //    The job cannot be pointed at another branch: the build fails if the checked-out branch is not the default
 //    branch or is not its latest commit.
 //  - Works for every artifact kind. The kind and the artifact come from the job name:
-//      apigee-<kind>-<artifact>-prod     kind = proxy | sharedflow | targetserver | kvm | errors | traffic | observability
+//      apigee-<kind>-<artifact>-prod     kind = proxy | sharedflow | targetserver | kvm | propertyset | errors | traffic | observability | security | datagov
 //    Files are read from the checkout at build time (see ci/scripts/apigee-deploy.sh), so edited and newly added
-//    files are always included. Target servers and KVMs use targetservers/prod/ and kvms/prod/; error sets use
+//    files are always included. Target servers, KVMs and property sets use targetservers/prod/, kvms/prod/ and propertysets/prod/; error sets use
 //    errors/sets/<artifact>.json and traffic/sets/<artifact>.json (the same file for every environment).
 //
 // Job parameters (set by the portal): APIGEE_ORG, PROXY_SERVICE_ACCOUNT, GIT_CREDENTIALS_ID, PRUNE_ENTRIES (kvm only)
@@ -20,11 +20,11 @@
 //   APIGEE_PROD_PROXY_SERVICE_ACCOUNT  optional  runtime SA for proxies/shared flows in prod
 //   APIGEE_PROD_APPROVERS              optional  comma-separated Jenkins users/groups allowed to approve
 //
-// Agent requirements: git, gcloud, jq, zip, curl, node (apigeelint)
+// Agent requirements: git, gcloud, jq, zip, unzip, curl, node 18+ (apigeelint, quality gates)
 
 @NonCPS
 def parseJobName(String name) {
-  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|errors|traffic|observability)-(.+)-prod$/
+  def m = name =~ /^apigee-(proxy|sharedflow|targetserver|kvm|propertyset|errors|traffic|observability|security|datagov)-(.+)-prod$/
   return m.matches() ? [m.group(1), m.group(2)] : null
 }
 
@@ -109,13 +109,54 @@ pipeline {
         }
       }
     }
+    stage('API tests') {
+      // F9: the contract tests the portal generated from the approved OpenAPI (tests/api/<proxy>.json), run against the
+      // revision just deployed (ci/scripts/api-tests.js) – production runs the read-only "smoke" profile only. Test credentials are optional: Jenkins secret text apim-test-${env.ARTIFACT_NAME}-prod
+      // (JSON, see the script header); without it the tests that need one are skipped. A failed run fails this build only
+      // when the apiTests gate in ci/quality-gates.json is "block"; the "apim-tests" line goes into the build description.
+      when { expression { env.KIND == 'proxy' && fileExists('.release-record') && fileExists("tests/api/${env.ARTIFACT_NAME ?: params.ARTIFACT_NAME}.json") && fileExists('ci/scripts/api-tests.js') } }
+      steps {
+        script {
+          withCredentials([file(credentialsId: env.DEPLOY_CREDENTIALS_ID, variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+            sh 'gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet && gcloud auth print-access-token > .token'
+          }
+          def runTests = {
+            sh """
+              set +e
+              node ci/scripts/api-tests.js run --suite "tests/api/\${ARTIFACT_NAME}.json" --env "\${DEPLOY_ENV}" --rev "\$(sed -n 's/.* rev=\\([0-9]*\\).*/\\1/p' .release-record)" \\
+                --org "\${DEPLOY_ORG}" --token-file .token --profile smoke --report api-tests-report.json --record .test-record
+              echo \$? > .api-tests-exit
+            """
+          }
+          def credId = "apim-test-${env.ARTIFACT_NAME}-prod"
+          try {
+            withCredentials([string(credentialsId: credId, variable: 'APIM_TEST_CREDENTIALS')]) { runTests() }
+          } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException e) {
+            echo "No Jenkins credential ${credId}: the tests that need a credential are skipped"
+            runTests()
+          }
+          sh 'rm -f .token'
+          def code = fileExists('.api-tests-exit') ? readFile('.api-tests-exit').trim() : '2'
+          if (code == '1') error 'API tests failed (apiTests gate: block)'
+          if (code != '0') unstable "API tests could not run (exit ${code})"
+        }
+      }
+    }
     stage('Smoke test') {
       when { expression { env.KIND == 'proxy' && fileExists("tests/smoke/${env.ARTIFACT_NAME}.sh") } }
       steps { sh 'bash "tests/smoke/$ARTIFACT_NAME.sh" "$DEPLOY_ENV"' }
     }
   }
   post {
-    success { echo "PROD release OK: ${env.KIND} ${env.ARTIFACT_NAME} @ ${env.DEPLOY_COMMIT}" }
-    always { sh 'rm -f bundle.zip' }
+    success {
+      echo "PROD release OK: ${env.KIND} ${env.ARTIFACT_NAME} @ ${env.DEPLOY_COMMIT}"
+    }
+    always {
+      // F8: the release record line (revision, bundle hash, gates) becomes the build description, also when the smoke test
+      // failed (the revision is live then); the portal reads it
+      script { if (fileExists('.release-record')) currentBuild.description = readFile('.release-record').trim() + (fileExists('.test-record') ? '\n' + readFile('.test-record').trim() : '') }
+      archiveArtifacts artifacts: 'gates-report.json,api-tests-report.json', allowEmptyArchive: true
+      sh 'rm -f bundle.zip'
+    }
   }
 }
