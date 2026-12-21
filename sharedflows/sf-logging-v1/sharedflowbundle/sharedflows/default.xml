@@ -4,6 +4,7 @@
   Called by sf-hook-postproxy-v1 (Post-proxy flow hook + fault path of generated proxies). Proxies generated before F5
   that call it from their PostFlow keep working: the first call logs and sets obs.logged, later calls do nothing.
   Requires the runtime service account (APIGEE_PROXY_SERVICE_ACCOUNT) with roles/logging.logWriter.
+  F3 data governance: AM-DataKey + KVM-DataGetClass read the API's data class (KVM data-governance) for the dataClass field.
 -->
 <SharedFlow name="default">
   <Step>
@@ -12,6 +13,14 @@
   </Step>
   <Step>
     <Name>KVM-ObsGetConfig</Name>
+    <Condition>obs.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>AM-DataKey</Name>
+    <Condition>obs.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>KVM-DataGetClass</Name>
     <Condition>obs.logged != "true"</Condition>
   </Step>
   <Step>

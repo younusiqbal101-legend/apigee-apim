@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Scopes are checked per operation by sf-authz-claim-match-v1 and API-wide by security-identity.js -->
+<OAuthV2 continueOnError="true" enabled="true" name="OA-SecVerifyToken">
+  <Operation>VerifyAccessToken</Operation>
+</OAuthV2>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-authz-claim-match-v1">
+  <DisplayName>sf-authz-claim-match-v1</DisplayName>
+  <Description>Security profiles framework (F2): required scopes of an operation and object-level authorization (token claim = path parameter), called per operation flow</Description>
+</SharedFlowBundle>

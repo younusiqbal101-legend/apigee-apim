@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Mediation patterns framework (F6): standard response cache. Called twice by FlowCallouts the portal generates for the
+  GET operations chosen in the development request (Patterns → Response cache), never written by hand:
+    1. at the END of the operation's request flow (after authentication, scopes and traffic)   cache.input.phase = lookup
+    2. at the START of the ProxyEndpoint PostFlow response                                     cache.input.phase = respond
+  A hit skips the backend: the proxy's RouteRule without a target matches cache.result.hit = "true".
+
+  INPUT (FlowCallout <Parameters>):
+    cache.input.phase       lookup | respond                                                    (required)
+    cache.input.operation   operationId                                                         (lookup)
+    cache.input.ttl         seconds an answer is kept, 1–86400                                  (lookup)
+
+  KEY = proxy | operation | consumer (client id / subject) | path and query | Accept – one consumer never gets
+  another consumer's answer (private cache). No consumer identity, a request with Cache-Control: no-cache or
+  no-store, or a non-GET request: no lookup. Only 200 answers up to 256 KB are stored.
+  Data class rule (F3): the portal refuses this pattern for APIs whose class is never cached (RESTRICTED).
+
+  OUTPUT: cache.result.hit (true/false), response header X-Cache: HIT | MISS.
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-CacheKey</Name><Condition>cache.input.phase = "lookup"</Condition></Step>
+  <Step><Name>LC-CacheLookup</Name><Condition>(cache.input.phase = "lookup") and (cache.key != null)</Condition></Step>
+  <Step><Name>JS-CacheHit</Name><Condition>(cache.input.phase = "lookup") and (cache.key != null)</Condition></Step>
+  <Step><Name>AM-CacheRespond</Name><Condition>(cache.input.phase = "respond") and (cache.result.hit = "true")</Condition></Step>
+  <Step><Name>JS-CacheEntry</Name><Condition>(cache.input.phase = "respond") and (cache.result.hit != "true") and (cache.key != null)</Condition></Step>
+  <Step><Name>PC-CacheStore</Name><Condition>(cache.input.phase = "respond") and (cache.store = "true")</Condition></Step>
+</SharedFlow>

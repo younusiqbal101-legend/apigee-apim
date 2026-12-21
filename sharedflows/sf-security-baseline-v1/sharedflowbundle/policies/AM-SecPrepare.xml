@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The KVM key of this proxy: P.<apiproxy.name> -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-SecPrepare">
+  <AssignVariable>
+    <Name>secbase.kvm.proxyKey</Name>
+    <Template>P.{apiproxy.name}</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The token endpoint comes from the KVM: servicecallout.SC-TaToken.target.url overrides the URL of SC-TaToken. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-TaTokenRequest">
+  <AssignTo createNew="false" type="request">targetauth.tokenRequest</AssignTo>
+  <Set>
+    <Verb>POST</Verb>
+    <Headers><Header name="Content-Type">application/x-www-form-urlencoded</Header></Headers>
+    <FormParams>
+      <FormParam name="grant_type">client_credentials</FormParam>
+      <FormParam name="scope">{targetauth.scope}</FormParam>
+    </FormParams>
+  </Set>
+  <AssignVariable><Name>servicecallout.SC-TaToken.target.url</Name><Ref>targetauth.tokenUrl</Ref></AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>
