@@ -1,0 +1,23 @@
+{
+  "kvm": "security-profiles",
+  "prune": true,
+  "schema": "apim-security v1",
+  "entries": [
+    {
+      "key": "SETTINGS",
+      "value": {
+        "schema": "apim-security v1",
+        "version": 1,
+        "requireProfile": false,
+        "maxPayloadBytes": 10485760,
+        "unregisteredThreat": false
+      }
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (security@example.com)",
+    "portal": "http://localhost:5173",
+    "deploymentId": "43a19ad7-1cd7-4cbe-8fe2-40bbc15d769f"
+  },
+  "environment": "eval"
+}
