@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-analytics-dimensions-v1">
+  <DisplayName>sf-analytics-dimensions-v1</DisplayName>
+  <Description>F5 Observability: DataCapture of the standard custom analytics dimensions (tenant, tier, consumer, operation, error code / system / source, backend latency bucket, F4 traffic level / limit source). Called by sf-hook-postproxy-v1.</Description>
+</SharedFlowBundle>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The X-Apim-* identity headers are set only by this shared flow (AM-SecIdentityHeaders); the client cannot send them. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-SecHeaderHygiene">
+  <Remove>
+    <Headers>
+      <Header name="X-Apim-Client-Id"/>
+      <Header name="X-Apim-Subject"/>
+      <Header name="X-Apim-Profile"/>
+      <Header name="X-Apim-Scopes"/>
+    </Headers>
+  </Remove>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="request"/>
+</AssignMessage>

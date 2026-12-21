@@ -1,0 +1,54 @@
+{
+  "dataCollectors": [
+    {
+      "name": "dc_apim_tenant",
+      "type": "STRING",
+      "description": "F5: consumer organisation (app attribute tenant)"
+    },
+    {
+      "name": "dc_apim_tier",
+      "type": "STRING",
+      "description": "F5: product tier (F4)"
+    },
+    {
+      "name": "dc_apim_consumer",
+      "type": "STRING",
+      "description": "F5: consumer app name"
+    },
+    {
+      "name": "dc_apim_operation",
+      "type": "STRING",
+      "description": "F5: OpenAPI operationId"
+    },
+    {
+      "name": "dc_apim_error_code",
+      "type": "STRING",
+      "description": "F5: error code returned (error framework)"
+    },
+    {
+      "name": "dc_apim_error_system",
+      "type": "STRING",
+      "description": "F5: error system (error framework)"
+    },
+    {
+      "name": "dc_apim_error_source",
+      "type": "STRING",
+      "description": "F5: CATALOG | SYSTEM_DEFAULT | GLOBAL_DEFAULT | BUILT_IN | NOT_CATALOGUED"
+    },
+    {
+      "name": "dc_apim_latency_bucket",
+      "type": "STRING",
+      "description": "F5: backend latency bucket"
+    },
+    {
+      "name": "dc_apim_traffic_level",
+      "type": "STRING",
+      "description": "F5/F4: limit level that rejected the call"
+    },
+    {
+      "name": "dc_apim_limit_source",
+      "type": "STRING",
+      "description": "F5/F4: source of that limit"
+    }
+  ]
+}

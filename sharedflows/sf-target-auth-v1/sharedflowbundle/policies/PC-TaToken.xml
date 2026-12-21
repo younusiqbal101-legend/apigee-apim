@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PopulateCache continueOnError="true" enabled="true" name="PC-TaToken">
+  <CacheKey>
+    <Prefix>sf-target-auth-v1</Prefix>
+    <KeyFragment ref="targetauth.input.key"/>
+  </CacheKey>
+  <Scope>Global</Scope>
+  <ExpirySettings><TimeoutInSec ref="targetauth.tokenTtl">300</TimeoutInSec></ExpirySettings>
+  <Source>private.targetauth.token</Source>
+</PopulateCache>

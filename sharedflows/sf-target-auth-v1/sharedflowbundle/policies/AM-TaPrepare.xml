@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- KVM keys of this API: the KVM policy reads keys from variables only. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-TaPrepare">
+  <AssignVariable><Name>targetauth.kvm.cfgKey</Name><Template>{targetauth.input.key}</Template></AssignVariable>
+  <AssignVariable><Name>targetauth.kvm.clientIdKey</Name><Template>{targetauth.input.key}.clientId</Template></AssignVariable>
+  <AssignVariable><Name>targetauth.kvm.clientSecretKey</Name><Template>{targetauth.input.key}.clientSecret</Template></AssignVariable>
+  <AssignVariable><Name>targetauth.kvm.usernameKey</Name><Template>{targetauth.input.key}.username</Template></AssignVariable>
+  <AssignVariable><Name>targetauth.kvm.passwordKey</Name><Template>{targetauth.input.key}.password</Template></AssignVariable>
+  <AssignVariable><Name>targetauth.kvm.apiKeyKey</Name><Template>{targetauth.input.key}.apiKey</Template></AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

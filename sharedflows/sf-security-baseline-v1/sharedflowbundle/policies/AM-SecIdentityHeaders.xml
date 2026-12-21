@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Identity for the backend's own object-level checks (OWASP API1). Never the credential itself. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-SecIdentityHeaders">
+  <Set>
+    <Headers>
+      <Header name="X-Apim-Client-Id">{secbase.clientId}</Header>
+      <Header name="X-Apim-Subject">{secbase.subject}</Header>
+      <Header name="X-Apim-Profile">{secbase.profile}</Header>
+      <Header name="X-Apim-Scopes">{secbase.scopes}</Header>
+    </Headers>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="request"/>
+</AssignMessage>

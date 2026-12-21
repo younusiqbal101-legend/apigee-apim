@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The backend was skipped (RouteRule without target): the first answer is returned again. -->
+<AssignMessage continueOnError="false" enabled="true" name="AM-IdemReplay">
+  <Set>
+    <StatusCode>{idem.status}</StatusCode>
+    <Headers>
+      <Header name="Content-Type">{idem.contentType}</Header>
+      <Header name="Location">{idem.location}</Header>
+      <Header name="Idempotent-Replayed">true</Header>
+    </Headers>
+    <Payload>{idem.body}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

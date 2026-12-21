@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F2: NOT continueOnError – an authentication failure must stop the call. Deploy sf-security-baseline-v1 (and
+     sf-error-handler-v1) BEFORE this wrapper revision, or every call in the environment fails. -->
+<FlowCallout continueOnError="false" enabled="true" name="FC-SecurityBaseline">
+  <SharedFlowBundle>sf-security-baseline-v1</SharedFlowBundle>
+</FlowCallout>

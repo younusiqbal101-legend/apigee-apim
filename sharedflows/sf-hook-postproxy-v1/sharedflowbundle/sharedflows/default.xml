@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Post-proxy flow hook wrapper (one shared flow per hook, see sf-hook-preproxy-v1). Runs after the ProxyEndpoint PostFlow
+  of every proxy in the environment. A failed call does not run the flow hook, so the portal generator also calls this
+  shared flow from the DefaultFaultRule of every generated proxy; sf-logging-v1 / sf-analytics-dimensions-v1 mark the
+  call (obs.logged / obs.captured), so nothing is logged or captured twice.
+    1. X-Correlation-ID response header
+    2. F5 sf-analytics-dimensions-v1 : DataCapture (tenant, tier, consumer, error code, latency bucket, F4 level)
+    3. F5 sf-logging-v1              : one structured JSON log entry per call to Cloud Logging
+-->
+<SharedFlow name="default">
+  <Step>
+    <Name>AM-ObsResponseHeaders</Name>
+    <Condition>obs.correlationId != null</Condition>
+  </Step>
+  <Step><Name>FC-AnalyticsDimensions</Name></Step>
+  <Step><Name>FC-Logging</Name></Step>
+</SharedFlow>

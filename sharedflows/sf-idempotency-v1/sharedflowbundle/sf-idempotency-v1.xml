@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-idempotency-v1">
+  <DisplayName>sf-idempotency-v1</DisplayName>
+  <Description>Mediation patterns (F6): Idempotency-Key handling – a retried create returns the first answer, a reused key with another payload is refused</Description>
+</SharedFlowBundle>

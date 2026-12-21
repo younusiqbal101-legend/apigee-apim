@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-cache-v1">
+  <DisplayName>sf-cache-v1</DisplayName>
+  <Description>Mediation patterns (F6): response cache per consumer for GET operations – lookup in the operation flow, answer or store in the PostFlow</Description>
+</SharedFlowBundle>

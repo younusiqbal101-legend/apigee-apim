@@ -1,0 +1,42 @@
+// Security profiles pipeline (F2, run by the API Developer Portal for non-production environments).
+// Job name: apigee-security-platform (one job for the whole platform; production: apigee-security-platform-prod,
+// any branch to a non-prod environment: apigee-security-platform-branch, both Jenkinsfile.release-*).
+// Reads SEC_FILE from the latest commit of BRANCH and writes its entries into the environment KVM security-profiles
+// (ci/scripts/apigee-deploy.sh, kind "security"), read by sharedflows/sf-security-baseline-v1:
+//   security/environments/<env>.json              SETTINGS + every proxy entry; P.* keys not in the file are deleted
+//   security/registrations/<env>/<proxy>.json      one proxy (its development request); nothing is deleted
+// Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= platform), SEC_FILE (empty = security/environments/<APIGEE_ENV>.json)
+// The files hold profile names, IdP URLs and flags only – never a secret.
+pipeline {
+  agent { label 'apigee' }
+  options { timestamps(); timeout(time: 20, unit: 'MINUTES'); disableConcurrentBuilds(); skipDefaultCheckout() }
+  environment { APIGEE_API = 'https://apigee.googleapis.com/v1' }
+  stages {
+    stage('Checkout latest') {
+      steps {
+        script {
+          deleteDir()
+          def scmVars = checkout scm
+          env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+          def target = (params.APIGEE_ENV ?: '').trim()
+          def prodEnv = env.APIGEE_PROD_ENV?.trim()
+          if (!target) error 'APIGEE_ENV is required'
+          if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
+            error 'Production is applied only by apigee-security-platform-prod from the default branch'
+          }
+          currentBuild.description = "security ${params.SEC_FILE ?: 'environment'} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
+        }
+      }
+    }
+    stage('Apply security profiles') {
+      steps {
+        withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+          sh '''
+            KIND=security DEPLOY_ENV="$APIGEE_ENV" DEPLOY_ORG="$APIGEE_ORG" CONFIG_FOLDER="$APIGEE_ENV" SEC_FILE="${SEC_FILE:-}" \
+              bash ci/scripts/apigee-deploy.sh
+          '''
+        }
+      }
+    }
+  }
+}

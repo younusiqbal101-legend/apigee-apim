@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Requires the runtime service account (portal setting APIGEE_PROXY_SERVICE_ACCOUNT) to have roles/logging.logWriter.
+     The message is built by JS-ObsBuildLog (allow-listed fields only). Labels allow cheap filtering in Logs Explorer. -->
 <MessageLogging continueOnError="true" enabled="true" name="ML-CloudLogging">
   <CloudLogging>
     <LogName>projects/{organization.name}/logs/apigee-api-transactions</LogName>
-    <Message contentType="application/json">{"correlationId":"{request.header.X-Correlation-ID}","proxy":"{apiproxy.name}","revision":"{apiproxy.revision}","environment":"{environment.name}","clientId":"{client_id}","app":"{developer.app.name}","verb":"{request.verb}","path":"{proxy.pathsuffix}","status":"{message.status.code}","targetStatus":"{response.status.code}","timestamp":"{system.timestamp}","clientIp":"{proxy.client.ip}"}</Message>
+    <Message contentType="application/json">{obs.log.message}</Message>
     <Labels>
-      <Label><Key>proxy</Key><Value>{apiproxy.name}</Value></Label>
-      <Label><Key>environment</Key><Value>{environment.name}</Value></Label>
+      <Label><Key>apiName</Key><Value>{obs.result.apiName}</Value></Label>
+      <Label><Key>env</Key><Value>{obs.result.env}</Value></Label>
+      <Label><Key>schema</Key><Value>apim-log-v1</Value></Label>
     </Labels>
-    <ResourceType>api</ResourceType>
+    <ResourceType>global</ResourceType>
   </CloudLogging>
 </MessageLogging>

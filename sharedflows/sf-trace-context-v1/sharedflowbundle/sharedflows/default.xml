@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  F5 Observability: trace context. Called by sf-hook-preproxy-v1 (Pre-proxy flow hook), so it runs before any proxy logic
+  in every proxy of the environment. See resources/jsc/trace-context.js for the rules.
+  OUTPUT: obs.correlationId, obs.trace.* ; request headers traceparent and X-Correlation-ID (sent to the backend)
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-TraceContext</Name></Step>
+</SharedFlow>

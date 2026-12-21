@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Backend access token per API key (not per consumer): one token for every call until it expires. -->
+<LookupCache continueOnError="true" enabled="true" name="LC-TaToken">
+  <CacheKey>
+    <Prefix>sf-target-auth-v1</Prefix>
+    <KeyFragment ref="targetauth.input.key"/>
+  </CacheKey>
+  <Scope>Global</Scope>
+  <AssignTo>private.targetauth.token</AssignTo>
+</LookupCache>
