@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-CacheRespond">
+  <SharedFlowBundle>sf-cache-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="cache.input.phase">respond</Parameter>
+  </Parameters>
+</FlowCallout>

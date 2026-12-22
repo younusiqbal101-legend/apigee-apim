@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-Error-Backend">
+  <Set>
+    <StatusCode>502</StatusCode>
+    <ReasonPhrase>Bad Gateway</ReasonPhrase>
+    <Payload contentType="application/json">{"code":"BACKEND_ERROR","message":"The backend service returned an error","correlationId":"{request.header.X-Correlation-ID}"}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

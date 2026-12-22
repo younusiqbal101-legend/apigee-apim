@@ -1,0 +1,13 @@
+{
+  "appName": "sales",
+  "kind": "APP_GROUP",
+  "owner": "salesgroup",
+  "consumerName": "sales-api",
+  "apiProducts": [
+    "sales-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "PARTNER",
+    "certFingerprint": "41:53:55:54:81:52:6A:04:C4:41:A0:7C:86:A4:66:DF:7E:63:F9:9B:B0:E4:86:1F:70:38:12:75:4A:60:01:13"
+  }
+}

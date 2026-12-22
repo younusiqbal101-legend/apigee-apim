@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-Idem-createSale">
+  <SharedFlowBundle>sf-idempotency-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="idem.input.phase">check</Parameter>
+    <Parameter name="idem.input.operation">createSale</Parameter>
+    <Parameter name="idem.input.ttl">86400</Parameter>
+    <Parameter name="idem.input.required">true</Parameter>
+  </Parameters>
+</FlowCallout>

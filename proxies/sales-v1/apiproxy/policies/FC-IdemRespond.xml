@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-IdemRespond">
+  <SharedFlowBundle>sf-idempotency-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="idem.input.phase">respond</Parameter>
+  </Parameters>
+</FlowCallout>

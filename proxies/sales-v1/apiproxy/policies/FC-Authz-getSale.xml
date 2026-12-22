@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-Authz-getSale">
+  <SharedFlowBundle>sf-authz-claim-match-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="authz.input.scopes">sales.read</Parameter>
+  </Parameters>
+</FlowCallout>

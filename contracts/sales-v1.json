@@ -1,0 +1,532 @@
+{
+  "info": {
+    "title": "Sales API",
+    "contact": {
+      "name": "Sales API Team",
+      "email": "sales-api@example.com"
+    },
+    "version": "1.0.0",
+    "description": "Create, retrieve and partially update sales records for partner channels.",
+    "x-api-metadata": {
+      "domain": "sales",
+      "apiName": "sales",
+      "ownerTeam": "sales",
+      "consumerType": "PARTNER",
+      "dataClassification": "CONFIDENTIAL"
+    }
+  },
+  "tags": [
+    {
+      "name": "sales",
+      "description": "Sales record operations"
+    }
+  ],
+  "paths": {
+    "/sales": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Create sale",
+        "security": [
+          {
+            "oauth2": [
+              "sales.write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                },
+                "example": {
+                  "saleId": "SALE-10001",
+                  "status": "CREATED",
+                  "currency": "SAR",
+                  "quantity": 2,
+                  "unitPrice": 125.5,
+                  "customerId": "CUST-1001",
+                  "productCode": "PROD-2001",
+                  "totalAmount": 251,
+                  "salesChannel": "PARTNER"
+                }
+              }
+            },
+            "description": "Sale created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "description": "Creates a new sales record.",
+        "operationId": "createSale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleCreate"
+              },
+              "example": {
+                "currency": "SAR",
+                "quantity": 2,
+                "unitPrice": 125.5,
+                "customerId": "CUST-1001",
+                "productCode": "PROD-2001",
+                "salesChannel": "PARTNER"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/sales/{saleId}": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get sale",
+        "security": [
+          {
+            "oauth2": [
+              "sales.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                },
+                "example": {
+                  "saleId": "SALE-10001",
+                  "status": "CREATED",
+                  "currency": "SAR",
+                  "quantity": 2,
+                  "unitPrice": 125.5,
+                  "customerId": "CUST-1001",
+                  "productCode": "PROD-2001",
+                  "totalAmount": 251,
+                  "salesChannel": "PARTNER"
+                }
+              }
+            },
+            "description": "Sales record"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "description": "Returns a sales record by its identifier.",
+        "operationId": "getSale"
+      },
+      "patch": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Partially update sale",
+        "security": [
+          {
+            "oauth2": [
+              "sales.write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            },
+            "description": "Sales record updated"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "description": "Updates permitted fields of an existing sales record.",
+        "operationId": "updateSale",
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalePatch"
+              },
+              "example": {
+                "quantity": 3,
+                "salesChannel": "PARTNER"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "saleId",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Unique identifier of the sales record."
+        }
+      ]
+    }
+  },
+  "openapi": "3.0.3",
+  "servers": [
+    {
+      "url": "https://api.example.com/sales/v1"
+    }
+  ],
+  "security": [
+    {
+      "oauth2": [
+        "sales.read"
+      ]
+    }
+  ],
+  "x-backend": {
+    "host": "sales-core.internal.example.com",
+    "name": "sales-core-backend",
+    "port": 443,
+    "basePath": "/core/sales",
+    "protocol": "https"
+  },
+  "components": {
+    "schemas": {
+      "Sale": {
+        "type": "object",
+        "required": [
+          "saleId",
+          "customerId",
+          "productCode",
+          "quantity",
+          "unitPrice",
+          "totalAmount",
+          "currency",
+          "status"
+        ],
+        "properties": {
+          "saleId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "SAR",
+            "maxLength": 3,
+            "minLength": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "customerId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "productCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issue": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "correlationId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error"
+      },
+      "SalePatch": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        },
+        "minProperties": 1
+      },
+      "SaleCreate": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "productCode",
+          "quantity",
+          "unitPrice",
+          "currency"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "SAR",
+            "maxLength": 3,
+            "minLength": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "customerId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "productCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Sales record not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      }
+    },
+    "parameters": {
+      "idempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/idempotencyKey",
+        "description": "Unique key so that a retried create request is not processed twice."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "sales.read": "Read sales records",
+              "sales.write": "Create and update sales records"
+            },
+            "tokenUrl": "https://api.example.com/oauth/v1/token"
+          }
+        }
+      }
+    }
+  },
+  "x-mtls-required": true
+}

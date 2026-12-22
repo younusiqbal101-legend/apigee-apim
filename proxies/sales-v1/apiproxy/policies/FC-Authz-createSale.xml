@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-Authz-createSale">
+  <SharedFlowBundle>sf-authz-claim-match-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="authz.input.scopes">sales.write</Parameter>
+  </Parameters>
+</FlowCallout>

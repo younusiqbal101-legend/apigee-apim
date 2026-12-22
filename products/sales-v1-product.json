@@ -1,0 +1,65 @@
+{
+  "name": "sales-v1-product",
+  "displayName": "Sales API v1",
+  "description": "Sales API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "sales.write",
+    "sales.read"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "PARTNER"
+    },
+    {
+      "name": "security.profile",
+      "value": "partner-mtls-oauth"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "sales-v1",
+        "operations": [
+          {
+            "resource": "/sales",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      },
+      {
+        "apiSource": "sales-v1",
+        "operations": [
+          {
+            "resource": "/sales/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      }
+    ]
+  }
+}

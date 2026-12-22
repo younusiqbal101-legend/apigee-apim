@@ -1,0 +1,33 @@
+{
+  "schema": "apim-security v1",
+  "environment": "eval",
+  "kvm": "security-profiles",
+  "prune": false,
+  "entries": [
+    {
+      "key": "P.sales-v1",
+      "value": {
+        "schema": "apim-security v1",
+        "profile": "partner-mtls-oauth",
+        "version": 1,
+        "mechanism": "OAUTH2_CC",
+        "mtls": true,
+        "certBinding": true,
+        "cors": false,
+        "scopes": [
+          "sales.write",
+          "sales.read"
+        ],
+        "threat": {
+          "json": true,
+          "xml": true,
+          "regex": true,
+          "maxPayloadBytes": 1024000
+        }
+      }
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (development request)"
+  }
+}

@@ -1,0 +1,756 @@
+{
+  "schema": "apim-tests v1",
+  "proxy": "sales-v1",
+  "basePath": "/sales/v1",
+  "apiKeyHeader": "x-api-key",
+  "errorModel": {
+    "type": "object",
+    "required": [
+      "code",
+      "message",
+      "correlationId"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "correlationId": {
+        "type": "string"
+      },
+      "details": {
+        "type": "array"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Sale": {
+        "type": "object",
+        "required": [
+          "saleId",
+          "customerId",
+          "productCode",
+          "quantity",
+          "unitPrice",
+          "totalAmount",
+          "currency",
+          "status"
+        ],
+        "properties": {
+          "saleId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "SAR",
+            "maxLength": 3,
+            "minLength": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "customerId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "productCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issue": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "correlationId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error"
+      },
+      "SalePatch": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        },
+        "minProperties": 1
+      },
+      "SaleCreate": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "productCode",
+          "quantity",
+          "unitPrice",
+          "currency"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "SAR",
+            "maxLength": 3,
+            "minLength": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "customerId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "productCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "salesChannel": {
+            "enum": [
+              "PARTNER",
+              "RETAIL",
+              "ONLINE"
+            ],
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Sales record not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      }
+    },
+    "parameters": {
+      "idempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/idempotencyKey",
+        "description": "Unique key so that a retried create request is not processed twice."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "sales.read": "Read sales records",
+              "sales.write": "Create and update sales records"
+            },
+            "tokenUrl": "https://api.example.com/oauth/v1/token"
+          }
+        }
+      }
+    }
+  },
+  "operations": [
+    {
+      "operationId": "createSale",
+      "method": "POST",
+      "path": "/sales",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 5
+    },
+    {
+      "operationId": "getSale",
+      "method": "GET",
+      "path": "/sales/{saleId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    },
+    {
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "path": "/sales/{saleId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND",
+        "BODY_INVALID",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 5
+    }
+  ],
+  "tests": [
+    {
+      "id": "createSale.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createSale: positive (documented example)",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "body": {
+        "currency": "SAR",
+        "quantity": 2,
+        "unitPrice": 125.5,
+        "customerId": "CUST-1001",
+        "productCode": "PROD-2001",
+        "salesChannel": "PARTNER"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Sale"
+          }
+        }
+      },
+      "mutating": true
+    },
+    {
+      "id": "createSale.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createSale: missing auth → 401",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "body": {
+        "currency": "SAR",
+        "quantity": 2,
+        "unitPrice": 125.5,
+        "customerId": "CUST-1001",
+        "productCode": "PROD-2001",
+        "salesChannel": "PARTNER"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createSale.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "createSale: wrong scope → 403",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "body": {
+        "currency": "SAR",
+        "quantity": 2,
+        "unitPrice": 125.5,
+        "customerId": "CUST-1001",
+        "productCode": "PROD-2001",
+        "salesChannel": "PARTNER"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "sales.write",
+        "sales.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createSale.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createSale: invalid body → 400",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createSale.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createSale: over-long string → 400",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "body": {
+        "currency": "xxxx",
+        "quantity": 2,
+        "unitPrice": 125.5,
+        "customerId": "CUST-1001",
+        "productCode": "PROD-2001",
+        "salesChannel": "PARTNER"
+      },
+      "field": "currency",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createSale.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createSale: oversized payload → 413",
+      "operationId": "createSale",
+      "method": "POST",
+      "pathTemplate": "/sales",
+      "path": "/sales",
+      "query": {},
+      "headers": {},
+      "bodySize": 1025024,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getSale.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getSale: positive (documented example)",
+      "operationId": "getSale",
+      "method": "GET",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Sale"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) saleId – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "getSale.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getSale: missing auth → 401",
+      "operationId": "getSale",
+      "method": "GET",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getSale.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "getSale: wrong scope → 403",
+      "operationId": "getSale",
+      "method": "GET",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "sales.read",
+        "sales.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getSale.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getSale: unknown id → 404",
+      "operationId": "getSale",
+      "method": "GET",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/zzz",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateSale.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "updateSale: positive (documented example)",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 3,
+        "salesChannel": "PARTNER"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Sale"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) saleId – add one to the contract",
+      "mutating": true
+    },
+    {
+      "id": "updateSale.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "updateSale: missing auth → 401",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 3,
+        "salesChannel": "PARTNER"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateSale.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "updateSale: wrong scope → 403",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 3,
+        "salesChannel": "PARTNER"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "sales.write",
+        "sales.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "updateSale.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "updateSale: unknown id → 404",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/zzz",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 3,
+        "salesChannel": "PARTNER"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": true
+    },
+    {
+      "id": "updateSale.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "updateSale: invalid body → 400",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "body": [],
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateSale.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "updateSale: oversized payload → 413",
+      "operationId": "updateSale",
+      "method": "PATCH",
+      "pathTemplate": "/sales/{saleId}",
+      "path": "/sales/xxx",
+      "query": {},
+      "headers": {},
+      "bodySize": 1025024,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    }
+  ],
+  "hash": "sha256:14f35149cadc5ee84bf128012fe4a5d651a965727ce2580261b5183c4fdaa690"
+}
