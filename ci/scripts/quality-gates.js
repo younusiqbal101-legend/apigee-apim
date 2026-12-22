@@ -23,6 +23,8 @@
  *              approved exceptions in security/exceptions.json                securityBaseline: off | warn | block
  *   compat     F10: the proxy's contract (contracts/<artifact>.json) has no breaking change against the one on --base-ref
  *              (the default branch) without a new major version – ci/scripts/oas-diff.js      breakingChanges: off | warn | block
+ *   callout   F5: every ServiceCallout step is followed, in the same flow, by a FlowCallout to sf-callout-log-v1 whose
+ *              callout.input.name is that policy (the service callout log entry)             calloutLogging: off | warn | block
  *   (apiTests  F9: generated contract tests after deployment – run by ci/scripts/api-tests.js, not here   apiTests: off | warn | block)
  *
  * The secret scan reports file, line and rule – NEVER the matched text.
@@ -43,6 +45,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   securityBaseline: 'warn',
   apiTests: 'warn',
   breakingChanges: 'warn',
+  calloutLogging: 'block',
 });
 const ALLOWED = {
   unitTests: ['off', 'when-present', 'required'],
@@ -51,6 +54,7 @@ const ALLOWED = {
   securityBaseline: ['off', 'warn', 'block'],
   apiTests: ['off', 'warn', 'block'],
   breakingChanges: ['off', 'warn', 'block'],
+  calloutLogging: ['off', 'warn', 'block'],
 };
 
 /** Settings from ci/quality-gates.json text (missing / invalid values fall back to the defaults). */
@@ -284,6 +288,11 @@ function runGates({ kind, artifact, bundle, settings, env = '', repoRoot = proce
   for (const line of cg.lines) console.log(`         ${line}`);
   add('compat', cg.status, cg.detail);
 
+  // callout logging (F5)
+  const cl = calloutGate({ files, setting: settings.calloutLogging });
+  for (const line of cl.findings) console.log(`         ${line}`);
+  add('callout', cl.status, cl.detail);
+
   const failed = gates.filter((g) => g.status === 'FAIL').length;
   const warned = gates.filter((g) => g.status === 'WARN').length;
   return { schema: SCHEMA, kind, artifact, bundleHash: hash, settings, gates, result: failed ? 'FAIL' : warned ? 'WARN' : 'PASS', createdAt: new Date().toISOString() };
@@ -344,6 +353,67 @@ function policyTypes(files) {
     out.push({ type: m[1], name: m[2], flow, path: f.path });
   }
   return out;
+}
+
+// ------------------------------------------------------------------------------------------------ callout logging (F5)
+const CALLOUT_LOG_FLOW = 'sf-callout-log-v1';
+const strip = (t) => String(t).replace(/<\?xml[^>]*\?>/, '').replace(/<!--[\s\S]*?-->/g, '');
+
+/** Step names in order, per step list (Request / Response / FaultRule / DefaultFaultRule / SharedFlow) of the flow files. */
+function stepLists(files) {
+  const out = [];
+  for (const f of files) {
+    if (!/\/(proxies|targets|sharedflows)\/[^/]+\.xml$/i.test(f.path)) continue;
+    const text = strip(f.content);
+    const seg = /<(Request|Response|FaultRule|DefaultFaultRule|SharedFlow)\b[^>]*>([\s\S]*?)<\/\1>/g;
+    let m;
+    while ((m = seg.exec(text))) {
+      const steps = [];
+      const st = /<Step>([\s\S]*?)<\/Step>/g;
+      let s;
+      while ((s = st.exec(m[2]))) {
+        const n = /<Name>\s*([^<\s]+)\s*<\/Name>/.exec(s[1]);
+        if (n) steps.push(n[1]);
+      }
+      if (steps.length) out.push({ path: f.path, list: m[1], steps });
+    }
+  }
+  return out;
+}
+
+/**
+ * The "callout" gate (F5 service callout logging). Every ServiceCallout used in a flow must be followed, later in the
+ * same step list, by a FlowCallout to sf-callout-log-v1 with <Parameter name="callout.input.name"> = the ServiceCallout's
+ * name. Applies to proxies and shared flows. With calloutLogging "warn" a FAIL is reported as WARN; "off" skips it.
+ */
+function calloutGate({ files, setting }) {
+  if (setting === 'off') return { status: 'SKIP', detail: 'switched off in ci/quality-gates.json', findings: [] };
+  const policies = policyTypes(files);
+  const callouts = new Set(policies.filter((p) => p.type === 'ServiceCallout').map((p) => p.name));
+  const loggers = new Map();
+  for (const p of policies.filter((x) => x.type === 'FlowCallout' && x.flow === CALLOUT_LOG_FLOW)) {
+    const f = files.find((x) => x.path === p.path);
+    const m = /<Parameter\s+name\s*=\s*"callout\.input\.name"\s*>\s*([^<]+?)\s*<\/Parameter>/.exec(strip(f ? f.content : ''));
+    loggers.set(p.name, m ? m[1] : '');
+  }
+  const findings = [];
+  let used = 0;
+  for (const l of stepLists(files)) {
+    l.steps.forEach((name, i) => {
+      if (!callouts.has(name)) return;
+      used++;
+      const logged = l.steps.slice(i + 1).some((n) => loggers.get(n) === name);
+      if (!logged)
+        findings.push(`${l.path} (${l.list}): ServiceCallout ${name} has no FlowCallout to ${CALLOUT_LOG_FLOW} after it with callout.input.name=${name}`);
+    });
+  }
+  if (!used) return { status: 'PASS', detail: 'no ServiceCallout in the flows', findings };
+  if (!findings.length) return { status: 'PASS', detail: `${used} ServiceCallout step(s), each logged by ${CALLOUT_LOG_FLOW}`, findings };
+  return {
+    status: setting === 'block' ? 'FAIL' : 'WARN',
+    detail: `${findings.length} ServiceCallout step(s) without ${CALLOUT_LOG_FLOW}: add the FlowCallout right after each (portal: Observability → Log standard → Service callouts)`,
+    findings,
+  };
 }
 
 /**
@@ -465,7 +535,7 @@ function usage() {
   return 2;
 }
 
-module.exports = { SCHEMA, DEFAULT_SETTINGS, ALLOWED, loadSettings, bundleHash, readBundle, scanSecrets, formatRecord, parseRecord, RECORD_FIELDS, securityGate, policyTypes, compatGate };
+module.exports = { SCHEMA, DEFAULT_SETTINGS, ALLOWED, loadSettings, bundleHash, readBundle, scanSecrets, formatRecord, parseRecord, RECORD_FIELDS, securityGate, policyTypes, compatGate, calloutGate };
 
 if (require.main === module) {
   try {

@@ -5,6 +5,6 @@
     <KeyFragment ref="targetauth.input.key"/>
   </CacheKey>
   <Scope>Global</Scope>
-  <ExpirySettings><TimeoutInSec ref="targetauth.tokenTtl">300</TimeoutInSec></ExpirySettings>
+  <ExpirySettings><TimeoutInSeconds ref="targetauth.tokenTtl"/></ExpirySettings>
   <Source>private.targetauth.token</Source>
 </PopulateCache>
