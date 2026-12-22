@@ -591,6 +591,22 @@ deploy_observability() {
     echo "IP hash salt written to KVM observability-config (value not shown)"
   }
 
+  # Target / service callout logging (sf-target-logging-v1, sf-callout-log-v1): KVM observability-config entry payloadLogging
+  # {"enabled":bool,"maxBytes":n} from the environment file (decided by SECURITY / DATA in the portal). No secret involved.
+  obs_payload_logging() {
+    local p; p=$(setting '.payloadLogging' null)
+    if [ "$p" = "null" ]; then echo "payload logging: unchanged"; return; fi
+    local value; value=$(jq -c '{enabled: (.enabled == true), maxBytes: ((.maxBytes // 8192) | if . < 256 then 256 elif . > 32768 then 32768 else . end)}' <<<"$p")
+    local base="$ENV_URL/keyvaluemaps"
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data '{"name":"observability-config","encrypted":true}' "$base")
+    echo "create KVM observability-config -> $CODE (409 = already exists)"
+    BODY=$(jq -cn --arg v "$value" '{name:"payloadLogging", value:$v}')
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data @- "$base/observability-config/entries/payloadLogging" <<<"$BODY")
+    if [ "$CODE" = "404" ]; then curl -sfS -o /dev/null -X POST "${AUTH[@]}" -H 'Content-Type: application/json' --data @- "$base/observability-config/entries" <<<"$BODY"
+    elif ! [[ "$CODE" =~ ^2 ]]; then fail "payloadLogging: Apigee returned HTTP $CODE"; fi
+    echo "payload logging: $value (KVM observability-config / payloadLogging)"
+  }
+
   obs_trace() {
     local t; t=$(setting '.trace' null)
     if [ "$t" = "null" ]; then echo "trace config: unchanged"; return; fi
@@ -682,6 +698,7 @@ deploy_observability() {
     all)
       obs_collectors
       obs_ip_salt
+      obs_payload_logging
       obs_trace
       obs_log_metrics
       obs_alerts observability/monitoring/alerts/platform.json

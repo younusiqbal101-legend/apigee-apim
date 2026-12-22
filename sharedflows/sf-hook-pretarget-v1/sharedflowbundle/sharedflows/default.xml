@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Pre-target flow hook wrapper (one shared flow per hook, see sf-hook-preproxy-v1). Runs before the TargetEndpoint PreFlow
+  of every proxy in the environment that calls a backend. Owner: APIM architecture (ARCH). Keep every step continueOnError.
+    1. F5: obs.target.attempted / obs.target.name (the target log of the fault path needs them)
+    2. F5: X-Correlation-ID and traceparent on the request to the backend (set again in case a proxy policy removed them)
+-->
+<SharedFlow name="default">
+  <Step><Name>AM-ObsTargetStart</Name></Step>
+  <Step>
+    <Name>AM-ObsTargetHeaders</Name>
+    <Condition>(obs.correlationId != null) and (obs.trace.traceId != null)</Condition>
+  </Step>
+</SharedFlow>

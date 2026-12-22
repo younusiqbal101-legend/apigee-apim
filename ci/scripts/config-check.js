@@ -75,6 +75,23 @@ function bundleReferences(files) {
         }
         kvms.set(m[1], k);
       }
+      // configuration management: FlowCallouts to sf-config-lookup-v1 read config.input.key of KVM config.input.kvm
+      // (a lookup with config.input.required = false may miss its key; a ref instead of a literal cannot be checked)
+      for (const m of text.matchAll(/<FlowCallout\b[^>]*>([\s\S]*?)<\/FlowCallout>/g)) {
+        if (!/<SharedFlowBundle>\s*sf-config-lookup-v1\s*<\/SharedFlowBundle>/.test(m[1])) continue;
+        const param = (n) => {
+          const p = new RegExp(`<Parameter\\s+name="${n.replace(/\./g, '\\.')}"(\\s+ref="[^"]*")?\\s*(?:\\/>|>([^<]*)<\\/Parameter>)`).exec(m[1]);
+          return p ? { ref: !!p[1], value: (p[2] || '').trim() } : undefined;
+        };
+        const kvm = param('config.input.kvm');
+        const key = param('config.input.key');
+        const required = param('config.input.required');
+        if (!kvm || kvm.ref || !kvm.value || (required && !required.ref && required.value.toLowerCase() === 'false')) continue;
+        const k = kvms.get(kvm.value) || { name: kvm.value, keys: [], dynamicKeys: false };
+        if (!key || key.ref || !key.value) k.dynamicKeys = true;
+        else k.keys.push(key.value);
+        kvms.set(kvm.value, k);
+      }
     }
     if (/\.(xml|js)$/i.test(f.path)) {
       for (const m of text.matchAll(/propertyset\.([A-Za-z][A-Za-z0-9_]*)\.([A-Za-z0-9_.]*[A-Za-z0-9_])/g)) {

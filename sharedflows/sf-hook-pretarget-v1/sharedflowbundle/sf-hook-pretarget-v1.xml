@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-hook-pretarget-v1">
+  <DisplayName>sf-hook-pretarget-v1</DisplayName>
+  <Description>Platform Pre-target flow hook. F5: marks the backend call for the target log and makes sure X-Correlation-ID and traceparent go to the backend.</Description>
+</SharedFlowBundle>
