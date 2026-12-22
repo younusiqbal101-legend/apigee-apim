@@ -24,6 +24,13 @@
     },
     {
       "class": "CONFIDENTIAL",
+      "proxy": "sales-v1",
+      "design": "bdb3d697-1cfa-4f6e-b7d0-42dde5c0d967",
+      "masked": 0,
+      "version": "1.0.0"
+    },
+    {
+      "class": "CONFIDENTIAL",
       "proxy": "try-accounts-v1",
       "design": "6d00b615-b4f7-493f-a58a-00e1be10b1eb",
       "masked": 0,
@@ -40,6 +47,7 @@
         "masked": 0,
         "schema": "apim-data v1",
         "version": "1.0.0",
+        "maskFields": [],
         "retentionDays": 90
       }
     },
@@ -50,6 +58,9 @@
         "masked": 3,
         "schema": "apim-data v1",
         "version": "1.0.0",
+        "maskFields": [
+          "recipient"
+        ],
         "retentionDays": 30
       }
     },
@@ -60,6 +71,18 @@
         "masked": 0,
         "schema": "apim-data v1",
         "version": "1.0.0",
+        "maskFields": [],
+        "retentionDays": 30
+      }
+    },
+    {
+      "key": "A.sales-v1",
+      "value": {
+        "class": "CONFIDENTIAL",
+        "masked": 0,
+        "schema": "apim-data v1",
+        "version": "1.0.0",
+        "maskFields": [],
         "retentionDays": 30
       }
     },
@@ -70,6 +93,7 @@
         "masked": 0,
         "schema": "apim-data v1",
         "version": "1.0.0",
+        "maskFields": [],
         "retentionDays": 30
       }
     }
@@ -105,9 +129,9 @@
     ]
   },
   "generated": {
-    "by": "API Developer Portal (ops@example.com)",
+    "by": "API Developer Portal (data@example.com)",
     "portal": "http://localhost:5173",
-    "deploymentId": "001842bd-a28f-4ed3-8673-2f77710765a6"
+    "deploymentId": "e0e9f399-2efe-419f-a8ca-09c03e00efee"
   },
   "environment": "eval"
 }
