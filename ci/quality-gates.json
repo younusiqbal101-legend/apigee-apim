@@ -6,5 +6,6 @@
   "apigeelintExcluded": "BN003",
   "securityBaseline": "warn",
   "apiTests": "warn",
-  "breakingChanges": "warn"
+  "breakingChanges": "warn",
+  "calloutLogging": "block"
 }

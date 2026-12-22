@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F3 Data governance: the API's entry {class, maskFields, …} from KVM data-governance. RESTRICTED = no payloads;
+     maskFields = names masked in logged payloads and headers. Missing KVM / key = credentials baseline only. Cached 5 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-DataGetClass" mapIdentifier="data-governance">
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="data.kvm.api">
+    <Key><Parameter ref="data.kvm.key"/></Key>
+  </Get>
+  <Scope>environment</Scope>
+</KeyValueMapOperations>

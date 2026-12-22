@@ -7,6 +7,9 @@
     1. X-Correlation-ID response header
     2. F5 sf-analytics-dimensions-v1 : DataCapture (tenant, tier, consumer, error code, latency bucket, F4 level)
     3. F5 sf-logging-v1              : one structured JSON log entry per call to Cloud Logging
+    4. F5 sf-target-logging-v1       : fault path only – target entry of a backend call that failed in a proxy generated
+                                       before the target log (no FC-TargetLogFault in its TargetEndpoint; obs.target.input.scope
+                                       proxyFault = endpoint, latency and fault only). Nothing when the target was logged already.
 -->
 <SharedFlow name="default">
   <Step>
@@ -15,4 +18,8 @@
   </Step>
   <Step><Name>FC-AnalyticsDimensions</Name></Step>
   <Step><Name>FC-Logging</Name></Step>
+  <Step>
+    <Name>FC-TargetLogFallback</Name>
+    <Condition>(obs.target.attempted = "true") and (obs.target.logged != "true")</Condition>
+  </Step>
 </SharedFlow>
