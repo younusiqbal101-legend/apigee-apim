@@ -3,7 +3,7 @@
     {
       "name": "apim_error_calls",
       "description": "F5: failed API calls (status >= 400) from the structured log (apim-log v1), by API, environment and error code",
-      "filter": "logName=\"projects/${ORG}/logs/apigee-api-transactions\" AND jsonPayload.status>=400",
+      "filter": "logName=\"projects/${ORG}/logs/apigee-api-transactions\" AND jsonPayload.logType=\"apim.transaction\" AND jsonPayload.status>=400",
       "metricDescriptor": {
         "metricKind": "DELTA",
         "valueType": "INT64",

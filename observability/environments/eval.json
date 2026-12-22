@@ -2,7 +2,7 @@
   "environment": "eval",
   "version": 2,
   "generatedBy": "API Developer Portal (ops@example.com)",
-  "deploymentId": "d1199261-16b1-4d5d-a23f-2b318120bd6a",
+  "deploymentId": "ff97c599-7abe-47a6-b4d4-df624186f88a",
   "flowHooks": {
     "mode": "ATTACH",
     "hooks": {
@@ -13,8 +13,20 @@
       "PostProxyFlowHook": {
         "sharedFlow": "sf-hook-postproxy-v1",
         "continueOnError": true
+      },
+      "PreTargetFlowHook": {
+        "sharedFlow": "sf-hook-pretarget-v1",
+        "continueOnError": true
+      },
+      "PostTargetFlowHook": {
+        "sharedFlow": "sf-hook-posttarget-v1",
+        "continueOnError": true
       }
     }
+  },
+  "payloadLogging": {
+    "enabled": true,
+    "maxBytes": 8192
   },
   "trace": null,
   "ipHashSalt": {
