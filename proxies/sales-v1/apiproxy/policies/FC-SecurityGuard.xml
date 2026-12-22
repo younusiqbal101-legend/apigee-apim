@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F2 security profile partner-mtls-oauth: this proxy has no authentication policy of its own. sf-security-baseline-v1
+     (Pre-proxy flow hook) authenticates; without it (hook, shared flow or KVM entry missing) every call is refused. -->
+<FlowCallout continueOnError="false" enabled="true" name="FC-SecurityGuard">
+  <SharedFlowBundle>sf-error-handler-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="errfw.input.system">AUTH</Parameter>
+    <Parameter name="errfw.input.code">BASELINE_NOT_APPLIED</Parameter>
+    <Parameter name="errfw.input.httpStatus">503</Parameter>
+    <Parameter name="errfw.input.reason">SERVICE_UNAVAILABLE</Parameter>
+    <Parameter name="errfw.input.message">The security baseline is not active for this API in this environment. Contact the API team.</Parameter>
+    <Parameter name="errfw.input.override">true</Parameter>
+    <Parameter name="errfw.input.raise">true</Parameter>
+  </Parameters>
+</FlowCallout>

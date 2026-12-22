@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-Cache-getSale">
+  <SharedFlowBundle>sf-cache-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="cache.input.phase">lookup</Parameter>
+    <Parameter name="cache.input.operation">getSale</Parameter>
+    <Parameter name="cache.input.ttl">300</Parameter>
+  </Parameters>
+</FlowCallout>

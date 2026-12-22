@@ -1,0 +1,16 @@
+{
+  "name": "sales-core-backend",
+  "host": "CHANGE-ME-prod-backend-host",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true,
+    "enforce": true,
+    "ignoreValidationErrors": false,
+    "protocols": [
+      "TLSv1.2",
+      "TLSv1.3"
+    ]
+  }
+}

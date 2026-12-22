@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="true" enabled="true" name="FC-sf-hook-postproxy-v1">
+  <SharedFlowBundle>sf-hook-postproxy-v1</SharedFlowBundle>
+</FlowCallout>

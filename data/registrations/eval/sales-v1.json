@@ -1,0 +1,57 @@
+{
+  "schema": "apim-data v1",
+  "environment": "eval",
+  "kvm": "data-governance",
+  "prune": false,
+  "debugMask": {
+    "requestJSONPaths": [
+      "$.client_secret",
+      "$.code_verifier",
+      "$.password",
+      "$.refresh_token"
+    ],
+    "responseJSONPaths": [
+      "$.access_token",
+      "$.client_secret",
+      "$.id_token",
+      "$.refresh_token"
+    ],
+    "faultJSONPaths": [],
+    "variables": [
+      "request.formparam.client_secret",
+      "request.formparam.code_verifier",
+      "request.formparam.password",
+      "request.formparam.refresh_token",
+      "request.header.authorization",
+      "request.header.cookie",
+      "request.header.proxy-authorization",
+      "request.header.x-api-key",
+      "request.queryparam.apikey",
+      "response.header.set-cookie"
+    ]
+  },
+  "entries": [
+    {
+      "key": "A.sales-v1",
+      "value": {
+        "schema": "apim-data v1",
+        "class": "CONFIDENTIAL",
+        "retentionDays": 30,
+        "masked": 0,
+        "version": "1.0.0"
+      }
+    }
+  ],
+  "apis": [
+    {
+      "proxy": "sales-v1",
+      "design": "bdb3d697-1cfa-4f6e-b7d0-42dde5c0d967",
+      "version": "1.0.0",
+      "class": "CONFIDENTIAL",
+      "masked": 0
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (development request)"
+  }
+}
