@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-CfgRaise">
+  <SharedFlowBundle>sf-error-handler-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="errfw.input.system">CONFIG</Parameter>
+    <Parameter name="errfw.input.code" ref="config.result.code"/>
+    <Parameter name="errfw.input.httpStatus" ref="config.result.status"/>
+    <Parameter name="errfw.input.reason" ref="config.result.reason"/>
+    <Parameter name="errfw.input.message" ref="config.result.message"/>
+    <Parameter name="errfw.input.override">true</Parameter>
+    <Parameter name="errfw.input.raise">true</Parameter>
+  </Parameters>
+</FlowCallout>

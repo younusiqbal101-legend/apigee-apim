@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-target-logging-v1">
+  <DisplayName>sf-target-logging-v1</DisplayName>
+  <Description>F5 Observability: one apim-target v1 log entry per backend call (target endpoint, server, URL without query, redacted headers, masked and capped payloads when payload logging is on, status, latency) with the call's correlation id. Called by sf-hook-posttarget-v1, the TargetEndpoint fault rules and sf-hook-postproxy-v1.</Description>
+</SharedFlowBundle>

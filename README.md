@@ -63,10 +63,14 @@ Platform shared flows that the portal references (deploy once per environment):
 | `sf-security-baseline-v1` | F2: security profiles – header hygiene, threat protection and the profile's authentication from the `security-profiles` KVM (called by the pre-proxy hook; portal Guide 19) | ✅ included |
 | `sf-authz-claim-match-v1` | F2: required scopes and token claim = path parameter per operation (called from generated `FC-Authz-<operation>`) | ✅ included |
 | `sf-hook-preproxy-v1` / `sf-hook-postproxy-v1` | F5: the shared flows attached to the Pre- / Post-proxy flow hooks (wrap the flows above; the post-proxy one is also called from the `DefaultFaultRule`). The pre-proxy hook also calls `sf-security-baseline-v1` (F2) and is attached with continueOnError=false | ✅ included |
+| `sf-target-logging-v1` | F5: one `apim-target v1` entry per backend call (target endpoint, server, URL without query, redacted headers, status, latency, fault; masked and capped bodies when payload logging is on – KVM `observability-config` / `payloadLogging`; never for RESTRICTED APIs). Called by the Post-target hook, the fault rules of generated TargetEndpoints and the post-proxy fallback (portal Guide 35) | ✅ included |
+| `sf-callout-log-v1` | F5: one `apim-callout v1` entry per ServiceCallout – add a FlowCallout to it right after every ServiceCallout (`callout.input.name` / `.request` / `.response`); quality gate `calloutLogging` | ✅ included |
+| `sf-hook-pretarget-v1` / `sf-hook-posttarget-v1` | F5: the shared flows attached to the Pre- / Post-target flow hooks (mark the backend call and keep the correlation headers; write the target entry) | ✅ included |
 | `sf-error-handler-v1` | Error framework: SYSTEM.CODE lookup in the error-catalog KVM, defaults, override, language (see portal Guide 10) | ✅ included |
 | `sf-target-auth-v1` | F6 pattern: backend authentication – OAuth client credentials with token cache, Basic or API key from the `target-auth` KVM (credentials from Secret Manager, `private.*` only); errors `PATTERN.TARGET_AUTH_*` (portal Guide 25) | ✅ included |
 | `sf-cache-v1` | F6 pattern: per-consumer response cache for GET operations, `X-Cache` HIT / MISS; a hit skips the backend through the proxy's `pattern-short-circuit` RouteRule (portal Guide 25) | ✅ included |
 | `sf-idempotency-v1` | F6 pattern: `Idempotency-Key` on create operations – replay of the first 2xx answer, 422 on a reused key (portal Guide 25) | ✅ included |
+| `sf-config-lookup-v1` | Configuration management: returns the value of one key of an environment KVM (`config.input.kvm` / `config.input.key`); secrets (and keys listed in the KVM entry `config.maskedKeys`) only into `private.*`; platform KVMs refused; `CONFIG.CONFIG_LOOKUP_INVALID` / `CONFIG.CONFIG_KEY_NOT_FOUND` through `sf-error-handler-v1` (portal Guide 31) | ✅ included |
 | `sf-traffic-policy-v1` | Traffic framework (F4): backend protection + per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM; 429 / 403 through `sf-error-handler-v1` (see portal Guide 11) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |
 | `sf-response-cache-v1` | Response cache keyed by client_id + path | build per platform standard |
@@ -115,9 +119,20 @@ reads it; do not edit it.
 
 Production promotions use the normal `apigee-<kind>-<name>-prod` job; the portal compares its bundle hash with the tested release.
 
+## Configuration management (environment KVM entries)
+
+`kvms/<env>/<kvm>.json` files of API configuration KVMs are written by the portal (KVM Configuration page) key by key, after a
+second person approved each change: other keys of a file stay as they are, secrets are only `valueFrom.secretManager`
+references, and the entry `config.maskedKeys` lists the secret keys (read by `sf-config-lookup-v1`). Do not edit these entries
+by hand – change them in the portal. The portal deploys them with `apigee-config-platform` (branch `portal/kvm-config-<env>`);
+production through `apigee-kvm-<kvm>-prod` after the merge. Proxies read a value with a FlowCallout to `sf-config-lookup-v1`;
+`ci/scripts/config-check.js` checks before a release that the keys they read exist in the target environment.
+Deploy `sf-config-lookup-v1` after `sf-error-handler-v1` (it raises through it).
+
 ## Mediation patterns (F6)
 
-Deploy `sf-target-auth-v1`, `sf-cache-v1` and `sf-idempotency-v1` after `sf-error-handler-v1` (they raise through it) and before
+Deploy `sf-target-auth-v1`, `sf-cache-v1` and `sf-idempotency-v1` after `sf-error-handler-v1` (they raise through it) and after
+`sf-callout-log-v1` (`sf-target-auth-v1` logs its token call through it), and before
 any proxy that calls them. A proxy with backend authentication reads `kvms/<env>/framework/<proxy>/target-auth.json` (KVM `target-auth`,
 encrypted, credentials only as `valueFrom.secretManager`); for non-dev environments the portal commits a write-once `CHANGE-ME`
 placeholder – fill it before the first deployment there. The FlowCallouts are generated by the portal: never copy a pattern's policies

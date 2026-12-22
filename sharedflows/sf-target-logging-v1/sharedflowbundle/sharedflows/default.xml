@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  F5 Observability: target log entry (apim-target v1, see resources/jsc/obs-target-log.js and obs-payload.js).
+  Called by
+    - sf-hook-posttarget-v1 (Post-target flow hook): every backend call that returns a response (1xx-4xx in generated proxies)
+    - FC-TargetLogFault in the FaultRules of generated TargetEndpoints: backend 5xx, timeout, connection failure
+    - sf-hook-postproxy-v1 with obs.target.input.scope = proxyFault: proxy fault path of older proxies (no messages)
+  obs.target.logged makes sure one backend call gives one entry. Every policy continueOnError: logging never breaks a call.
+-->
+<SharedFlow name="default">
+  <Step>
+    <Name>KVM-ObsGetPayloadCfg</Name>
+    <Condition>obs.target.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>AM-DataKey</Name>
+    <Condition>obs.target.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>KVM-DataGetClass</Name>
+    <Condition>obs.target.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>JS-ObsTargetLog</Name>
+    <Condition>obs.target.logged != "true"</Condition>
+  </Step>
+  <Step>
+    <Name>ML-TargetLog</Name>
+    <Condition>(obs.target.logged != "true") and (obs.target.message != null)</Condition>
+  </Step>
+  <Step><Name>AM-ObsTargetLogged</Name></Step>
+</SharedFlow>

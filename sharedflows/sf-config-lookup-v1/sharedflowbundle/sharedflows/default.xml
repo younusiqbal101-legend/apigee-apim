@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Configuration management framework: reads ONE key of an environment KVM and returns its value. Called with a
+  FlowCallout wherever the proxy needs the setting (any flow, request or response). The values are maintained in the
+  portal (Configuration → KVM configuration: entry, approval, deployment per environment) and live in the APIM repo in
+  kvms/<env>/<kvm>.json.
+
+  INPUT (FlowCallout <Parameters>):
+    config.input.kvm        name of the environment KVM                                            (required)
+    config.input.key        key name in that KVM                                                   (required)
+    config.input.assignTo   flow variable that also receives the value, e.g. backend.timeoutMs     (optional)
+                            for a secret it must start with private.
+    config.input.secret     true = the value is a secret: returned in private.config.value only    (optional, default false)
+    config.input.required   false = a missing key is not an error (config.found = false)          (optional, default true)
+    config.input.default    value used when the key is missing and required = false                (optional)
+
+  OUTPUT:
+    config.found            true / false
+    config.value            the value (never set for a secret)
+    private.config.value    the value of a secret (masked in debug sessions, never logged)
+    <assignTo>              the value, when config.input.assignTo is given
+  A key listed in the KVM entry config.maskedKeys (written by the portal for secret entries) is always treated as a secret.
+  Platform KVMs (error-catalog, traffic-limits, observability-config, security-profiles, data-governance, target-auth)
+  cannot be read with this shared flow.
+
+  ERRORS through sf-error-handler-v1, system CONFIG (HTTP 500):
+    CONFIG_LOOKUP_INVALID   missing / invalid input, platform KVM, secret without a private.* assignTo
+    CONFIG_KEY_NOT_FOUND    required key not in the KVM of this environment
+  Entries are cached for 120 seconds by the KVM policy: a deployed change is used within two minutes.
+-->
+<SharedFlow name="default">
+  <Step><Name>JS-CfgInput</Name></Step>
+  <Step><Name>FC-CfgRaise</Name><Condition>config.result.raise = "true"</Condition></Step>
+  <Step><Name>KVM-CfgGet</Name></Step>
+  <Step><Name>JS-CfgResult</Name></Step>
+  <Step><Name>FC-CfgRaise</Name><Condition>config.result.raise = "true"</Condition></Step>
+</SharedFlow>
