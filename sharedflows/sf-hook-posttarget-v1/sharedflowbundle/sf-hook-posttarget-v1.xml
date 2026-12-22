@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-hook-posttarget-v1">
+  <DisplayName>sf-hook-posttarget-v1</DisplayName>
+  <Description>Platform Post-target flow hook. F5: one apim-target v1 log entry per backend call (sf-target-logging-v1).</Description>
+</SharedFlowBundle>

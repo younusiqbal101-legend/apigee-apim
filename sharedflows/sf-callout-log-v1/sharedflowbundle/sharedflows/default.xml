@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  F5 Observability: service callout log entry (apim-callout v1, see resources/jsc/obs-callout-log.js and obs-payload.js).
+  A developer adds this FlowCallout RIGHT AFTER every ServiceCallout, in the same flow (quality gate calloutLogging):
+
+    <FlowCallout continueOnError="true" enabled="true" name="FC-CalloutLog-SC-GetCustomer">
+      <SharedFlowBundle>sf-callout-log-v1</SharedFlowBundle>
+      <Parameters>
+        <Parameter name="callout.input.name">SC-GetCustomer</Parameter>
+        <Parameter name="callout.input.request">customerRequest</Parameter>
+        <Parameter name="callout.input.response">customerResponse</Parameter>
+      </Parameters>
+    </FlowCallout>
+
+  Every policy continueOnError: logging never breaks a call. Payload rules as in sf-target-logging-v1.
+-->
+<SharedFlow name="default">
+  <Step><Name>KVM-ObsGetPayloadCfg</Name></Step>
+  <Step><Name>AM-DataKey</Name></Step>
+  <Step><Name>KVM-DataGetClass</Name></Step>
+  <Step><Name>JS-ObsCalloutLog</Name></Step>
+  <Step>
+    <Name>ML-CalloutLog</Name>
+    <Condition>obs.callout.message != null</Condition>
+  </Step>
+</SharedFlow>

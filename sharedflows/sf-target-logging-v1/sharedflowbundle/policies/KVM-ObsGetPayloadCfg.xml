@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F5 payload logging of the environment {"enabled":true,"maxBytes":8192}: KVM observability-config / payloadLogging,
+     written by the observability pipeline from the portal setting (SECURITY / DATA). Missing = payloads not logged. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-ObsGetPayloadCfg" mapIdentifier="observability-config">
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="private.obs.payloadCfg">
+    <Key><Parameter>payloadLogging</Parameter></Key>
+  </Get>
+  <Scope>environment</Scope>
+</KeyValueMapOperations>

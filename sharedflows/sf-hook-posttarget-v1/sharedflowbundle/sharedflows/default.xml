@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Post-target flow hook wrapper (one shared flow per hook, see sf-hook-preproxy-v1). Runs after the TargetEndpoint PostFlow
+  response of every proxy in the environment. A failed backend call does not run the flow hook: generated TargetEndpoints
+  call sf-target-logging-v1 from their FaultRules, and sf-hook-postproxy-v1 covers older proxies (obs.target.logged
+  prevents a second entry). Owner: APIM architecture (ARCH). Keep every step continueOnError.
+    1. F5 sf-target-logging-v1: target endpoint, server, URL, redacted headers, masked payloads, status, latency
+-->
+<SharedFlow name="default">
+  <Step><Name>FC-TargetLogging</Name></Step>
+</SharedFlow>
