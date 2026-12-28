@@ -7,6 +7,8 @@
  *   - the values of Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-API-Key, apikey, of every name that
  *     looks like a credential (token, secret, password, api key, session, signature …) and of the API's masked header
  *     names (F3) are always "***"
+ *   - the values of client IP headers (X-Forwarded-For, Forwarded, X-Real-IP, True-Client-IP …) are always "***": the
+ *     transaction entry keeps only a salted hash of the client IP, a raw IP is never logged
  *   - when payloads are not logged (off in the environment, RESTRICTED …) only the values of standard technical headers
  *     (content type / length, accept, caching, correlation and trace ids, rate limits …) are logged; any other value is
  *     "[not logged]" – a custom header can hold personal data the API did not classify
@@ -34,6 +36,8 @@ var obsPayload = (function () {
   var CREDENTIAL = /(passw|secret|token|api[-_]?key|authori[sz]ation|cookie|credential|session|signature|private[-_]?key|assertion)/i;
   var HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.\^_`|~\-]{1,128}$/;
   var HIDDEN = "[not logged]";
+  /** Client IP headers (observability.standard.ts CLIENT_IP_HEADERS – tested): values always masked, a raw IP is never logged. */
+  var CLIENT_IP = /^(x-forwarded-for|forwarded|x-real-ip|true-client-ip|x-client-ip|x-cluster-client-ip|cf-connecting-ip|fastly-client-ip|x-original-forwarded-for|x-envoy-external-address)$/i;
   /** Header values logged even when payloads are not: technical headers without personal data. */
   var TECHNICAL = /^(accept(-encoding|-language|-ranges)?|age|cache-control|connection|content-(encoding|language|length|type)|date|etag|expires|host|if-match|if-none-match|keep-alive|last-modified|pragma|retry-after|server|traceparent|tracestate|transfer-encoding|user-agent|vary|via|x-correlation-id|x-request-id|x-forwarded-proto|x-b3-[a-z]+|(x-)?ratelimit-[a-z-]+)$/i;
 
@@ -131,13 +135,13 @@ var obsPayload = (function () {
     return out;
   }
 
-  /** {name: value} of a message's headers: credentials and masked names "***"; full = false: technical values only. */
+  /** {name: value} of a message's headers: credentials, masked names and client IPs "***"; full = false: technical values only. */
   function headers(prefix, set, full) {
     var out = {};
     var names = headerNames(prefix);
     for (var i = 0; i < names.length; i++) {
       var n = names[i];
-      if (masked(n, set)) {
+      if (masked(n, set) || CLIENT_IP.test(n)) {
         out[n] = MASK;
         continue;
       }
