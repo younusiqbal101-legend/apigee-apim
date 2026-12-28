@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F3 Data governance: key of this API in KVM data-governance (A.<proxy>, written by apigee-datagov-platform). -->
+<AssignMessage continueOnError="true" enabled="true" name="AM-DataKey">
+  <AssignVariable>
+    <Name>data.kvm.key</Name>
+    <Template>A.{apiproxy.name}</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

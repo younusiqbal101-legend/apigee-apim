@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-callout-log-v1">
+  <DisplayName>sf-callout-log-v1</DisplayName>
+  <Description>F5 Observability: one apim-callout v1 log entry per ServiceCallout (endpoint without query, status, redacted headers, masked and capped payloads when payload logging is on) with the call's correlation id. Called with a FlowCallout right after each ServiceCallout (quality gate calloutLogging).</Description>
+</SharedFlowBundle>

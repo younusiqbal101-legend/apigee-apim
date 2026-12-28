@@ -15,6 +15,8 @@
 
   OUTPUT: request.header.Authorization (Bearer / Basic) or the API key header; targetauth.mode, targetauth.tokenCached.
   ERRORS through sf-error-handler-v1, system PATTERN: TARGET_AUTH_CONFIG 500, TARGET_AUTH_TOKEN 502.
+  LOGGING (F5): the token call is logged by sf-callout-log-v1 (FC-TaCalloutLog, credentials redacted / masked), so
+  sf-callout-log-v1 is deployed before this shared flow.
 -->
 <SharedFlow name="default">
   <Step><Name>AM-TaPrepare</Name></Step>
@@ -26,6 +28,7 @@
   <Step><Name>BA-TaClient</Name><Condition>(targetauth.mode = "oauth2-cc") and (private.targetauth.token = null)</Condition></Step>
   <Step><Name>AM-TaTokenRequest</Name><Condition>(targetauth.mode = "oauth2-cc") and (private.targetauth.token = null)</Condition></Step>
   <Step><Name>SC-TaToken</Name><Condition>(targetauth.mode = "oauth2-cc") and (private.targetauth.token = null)</Condition></Step>
+  <Step><Name>FC-TaCalloutLog</Name><Condition>(targetauth.mode = "oauth2-cc") and (private.targetauth.token = null)</Condition></Step>
   <Step><Name>JS-TaToken</Name><Condition>(targetauth.mode = "oauth2-cc") and (private.targetauth.token = null)</Condition></Step>
   <Step><Name>FC-TaRaise</Name><Condition>targetauth.result.raise = "true"</Condition></Step>
   <Step><Name>PC-TaToken</Name><Condition>(targetauth.mode = "oauth2-cc") and (targetauth.tokenCached = "false")</Condition></Step>

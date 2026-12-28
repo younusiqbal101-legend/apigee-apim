@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Requires the runtime service account (APIGEE_PROXY_SERVICE_ACCOUNT) to have roles/logging.logWriter.
+     The message is built by JS-ObsCalloutLog (allow-listed fields, redacted headers, masked payloads). Same log as the transaction entries (search by jsonPayload.correlationId). -->
+<MessageLogging continueOnError="true" enabled="true" name="ML-CalloutLog">
+  <CloudLogging>
+    <LogName>projects/{organization.name}/logs/apigee-api-transactions</LogName>
+    <Message contentType="application/json">{obs.callout.message}</Message>
+    <Labels>
+      <Label><Key>apiName</Key><Value>{apiproxy.name}</Value></Label>
+      <Label><Key>env</Key><Value>{environment.name}</Value></Label>
+      <Label><Key>schema</Key><Value>apim-callout-v1</Value></Label>
+    </Labels>
+    <ResourceType>global</ResourceType>
+  </CloudLogging>
+</MessageLogging>

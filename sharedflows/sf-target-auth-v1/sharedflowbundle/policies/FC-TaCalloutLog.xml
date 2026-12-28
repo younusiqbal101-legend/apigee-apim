@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F5: apim-callout v1 log entry of the token call (sf-callout-log-v1). The Basic client credentials header is redacted
+     and access_token / refresh_token / id_token are masked by the credentials baseline – no secret reaches the log. -->
+<FlowCallout continueOnError="true" enabled="true" name="FC-TaCalloutLog">
+  <SharedFlowBundle>sf-callout-log-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="callout.input.name">SC-TaToken</Parameter>
+    <Parameter name="callout.input.request">targetauth.tokenRequest</Parameter>
+    <Parameter name="callout.input.response">targetauth.tokenResponse</Parameter>
+  </Parameters>
+</FlowCallout>

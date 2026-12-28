@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F5: target log entry of a backend call that ended in the proxy fault path of a proxy whose TargetEndpoint has no
+     FC-TargetLogFault (generated before the target log). The backend messages are gone here: endpoint, latency, fault only. -->
+<FlowCallout continueOnError="true" enabled="true" name="FC-TargetLogFallback">
+  <SharedFlowBundle>sf-target-logging-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="obs.target.input.scope">proxyFault</Parameter>
+  </Parameters>
+</FlowCallout>
