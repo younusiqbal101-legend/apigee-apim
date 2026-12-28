@@ -1,8 +1,8 @@
 {
   "environment": "eval",
-  "version": 2,
+  "version": 14,
   "generatedBy": "API Developer Portal (ops@example.com)",
-  "deploymentId": "ff97c599-7abe-47a6-b4d4-df624186f88a",
+  "deploymentId": "f8dd98b7-3bce-4793-84c1-1a3672514596",
   "flowHooks": {
     "mode": "ATTACH",
     "hooks": {
@@ -36,7 +36,7 @@
   "notificationChannels": [],
   "thresholds": {
     "errorRatePct": 5,
-    "latencyP95Ms": 3000,
+    "latencyP95Ms": 3300,
     "authFailuresPerMin": 60,
     "traffic429PerMin": 120
   }
