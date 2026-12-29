@@ -5,7 +5,7 @@
  */
 (function () {
   "use strict";
-  var RESERVED = ["error-catalog", "traffic-limits", "observability-config", "security-profiles", "data-governance", "target-auth"];
+  var RESERVED = ["error-catalog", "traffic-limits", "observability-config", "security-profiles", "data-governance", "target-auth", "sqli-protection"];
   var NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
   var VARIABLE = /^[A-Za-z_][A-Za-z0-9_.-]{0,199}$/;
   var MASKED_KEYS = "config.maskedKeys";

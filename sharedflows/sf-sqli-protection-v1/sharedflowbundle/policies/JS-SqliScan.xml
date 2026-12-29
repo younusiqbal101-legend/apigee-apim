@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError=false: a scan that cannot finish stops the call (fail closed). -->
+<Javascript continueOnError="false" enabled="true" timeLimit="2000" name="JS-SqliScan">
+  <ResourceURL>jsc://sqli-scan.js</ResourceURL>
+</Javascript>

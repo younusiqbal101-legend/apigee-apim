@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  SQL injection protection, managed in the API Developer Portal (Security → SQL Injection).
+  Called with a FlowCallout (FC-SqlInjection) in the request PreFlow of every proxy whose developer switched it on, after
+  authentication and the payload limit. No input parameters: the proxy is identified by apiproxy.name.
+
+  KVM "sqli-protection" (environment scope, cached 2 minutes), written by the configuration pipeline from
+  kvms/<env>/sqli-protection.json (portal deployment) and kvms/<env>/framework/<proxy>/sqli-protection.json (development request):
+    PATTERNS     {"patterns":[{"id","re","in":["query","path","header","payload"]}]}   approved patterns; no "in" = everywhere
+    GENERAL      {"action","query":{"scan"},"path":{"scan"},"headers":{"scan","names"},"payload":{"scan"}}
+    P.<proxy>    {"mode":"GENERAL"}                         use GENERAL
+                 {"mode":"SPECIFIC","action","query":{"scan","names"},"path":{"scan"},"headers":{"scan","names"},
+                  "payload":{"scan","names"},"excludePatterns":[ids],"maxScanKb"}       names empty = everything there
+                 {"mode":"OFF"}                             nothing is checked
+  A proxy without P.<proxy> uses GENERAL. Without GENERAL: query string, path and payload, BLOCK.
+  Without (valid) PATTERNS the patterns built into sqli-scan.js are used.
+
+  OUTPUT:  sqli.checked, sqli.detected (true | false), sqli.rule (pattern id), sqli.location (query | path | header | payload),
+           sqli.field (name only), sqli.action (BLOCK | MONITOR), sqli.log (for the structured log, field sqlInjection)
+           The matched content is never written to a variable, a log or a response.
+  ERRORS through sf-error-handler-v1, system SQLI (only with action BLOCK):
+           INJECTION_DETECTED 400, PAYLOAD_TOO_LARGE 413 (larger than maxScanKb), SCAN_FAILED 500 (the check could not finish)
+-->
+<SharedFlow name="default">
+  <Step><Name>AM-SqliPrepare</Name></Step>
+  <Step><Name>KVM-SqliGet</Name></Step>
+  <Step><Name>JS-SqliScan</Name></Step>
+  <Step><Name>FC-SqliRaise</Name><Condition>sqli.result.raise = "true"</Condition></Step>
+</SharedFlow>
