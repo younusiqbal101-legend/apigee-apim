@@ -1,0 +1,392 @@
+{
+  "info": {
+    "title": "Booking API",
+    "contact": {
+      "name": "Booking API Team",
+      "email": "booking-api@example.com"
+    },
+    "version": "1.0.0",
+    "description": "Internal test API to create and read bookings of shared resources. Intended for portal testing.",
+    "x-api-metadata": {
+      "domain": "booking",
+      "apiName": "booking",
+      "ownerTeam": "booking",
+      "consumerType": "INTERNAL",
+      "dataClassification": "INTERNAL"
+    }
+  },
+  "tags": [
+    {
+      "name": "bookings",
+      "description": "Booking operations"
+    }
+  ],
+  "paths": {
+    "/bookings": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Create booking",
+        "security": [
+          {
+            "oauth2": [
+              "booking.write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                },
+                "example": {
+                  "status": "CREATED",
+                  "quantity": 2,
+                  "bookingId": "BKG-10001",
+                  "bookingDate": "2027-01-15",
+                  "resourceCode": "ROOM-101"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "description": "URL of the created booking"
+              }
+            },
+            "description": "Booking created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "description": "Creates a new booking for a shared resource.",
+        "operationId": "createBooking",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreate"
+              },
+              "example": {
+                "quantity": 2,
+                "bookingDate": "2027-01-15",
+                "resourceCode": "ROOM-101"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/bookings/{bookingId}": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Get booking",
+        "security": [
+          {
+            "oauth2": [
+              "booking.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                },
+                "example": {
+                  "status": "CREATED",
+                  "quantity": 2,
+                  "bookingId": "BKG-10001",
+                  "bookingDate": "2027-01-15",
+                  "resourceCode": "ROOM-101"
+                }
+              }
+            },
+            "description": "Booking found"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "description": "Returns a booking by its identifier.",
+        "operationId": "getBooking"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "bookingId",
+          "schema": {
+            "type": "string",
+            "example": "BKG-10001",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Unique identifier of the booking."
+        }
+      ]
+    }
+  },
+  "openapi": "3.0.3",
+  "servers": [
+    {
+      "url": "https://api.example.com/booking/v1",
+      "description": "API gateway (Apigee X)"
+    }
+  ],
+  "security": [
+    {
+      "oauth2": [
+        "booking.read"
+      ]
+    }
+  ],
+  "x-backend": {
+    "host": "booking-core.internal.example.com",
+    "name": "booking-backend",
+    "port": 443,
+    "basePath": "/core/booking",
+    "protocol": "https"
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issue": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "correlationId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error"
+      },
+      "Booking": {
+        "type": "object",
+        "required": [
+          "bookingId",
+          "resourceCode",
+          "bookingDate",
+          "quantity",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bookingId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      },
+      "BookingCreate": {
+        "type": "object",
+        "required": [
+          "resourceCode",
+          "bookingDate",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      }
+    },
+    "parameters": {
+      "idempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/idempotencyKey",
+        "description": "Unique key so that a retried request is not processed twice."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "booking.read": "Read bookings",
+              "booking.write": "Create bookings"
+            },
+            "tokenUrl": "https://api.example.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials for internal systems."
+      }
+    }
+  }
+}

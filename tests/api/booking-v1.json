@@ -1,0 +1,464 @@
+{
+  "schema": "apim-tests v1",
+  "proxy": "booking-v1",
+  "basePath": "/booking/v1",
+  "apiKeyHeader": "x-api-key",
+  "errorModel": {
+    "type": "object",
+    "required": [
+      "code",
+      "message",
+      "correlationId"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "correlationId": {
+        "type": "string"
+      },
+      "details": {
+        "type": "array"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issue": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "correlationId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error"
+      },
+      "Booking": {
+        "type": "object",
+        "required": [
+          "bookingId",
+          "resourceCode",
+          "bookingDate",
+          "quantity",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bookingId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      },
+      "BookingCreate": {
+        "type": "object",
+        "required": [
+          "resourceCode",
+          "bookingDate",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      }
+    },
+    "parameters": {
+      "idempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/idempotencyKey",
+        "description": "Unique key so that a retried request is not processed twice."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "booking.read": "Read bookings",
+              "booking.write": "Create bookings"
+            },
+            "tokenUrl": "https://api.example.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials for internal systems."
+      }
+    }
+  },
+  "operations": [
+    {
+      "operationId": "createBooking",
+      "method": "POST",
+      "path": "/bookings",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 4
+    },
+    {
+      "operationId": "getBooking",
+      "method": "GET",
+      "path": "/bookings/{bookingId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 2
+    }
+  ],
+  "tests": [
+    {
+      "id": "createBooking.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createBooking: positive (documented example)",
+      "operationId": "createBooking",
+      "method": "POST",
+      "pathTemplate": "/bookings",
+      "path": "/bookings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "bookingDate": "2027-01-15",
+        "resourceCode": "ROOM-101"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Booking"
+          }
+        }
+      },
+      "mutating": true
+    },
+    {
+      "id": "createBooking.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createBooking: missing auth → 401",
+      "operationId": "createBooking",
+      "method": "POST",
+      "pathTemplate": "/bookings",
+      "path": "/bookings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "bookingDate": "2027-01-15",
+        "resourceCode": "ROOM-101"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createBooking.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createBooking: invalid body → 400",
+      "operationId": "createBooking",
+      "method": "POST",
+      "pathTemplate": "/bookings",
+      "path": "/bookings",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createBooking.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createBooking: over-long string → 400",
+      "operationId": "createBooking",
+      "method": "POST",
+      "pathTemplate": "/bookings",
+      "path": "/bookings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "bookingDate": "2027-01-15",
+        "resourceCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "field": "resourceCode",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createBooking.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createBooking: oversized payload → 413",
+      "operationId": "createBooking",
+      "method": "POST",
+      "pathTemplate": "/bookings",
+      "path": "/bookings",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getBooking.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getBooking: positive (documented example)",
+      "operationId": "getBooking",
+      "method": "GET",
+      "pathTemplate": "/bookings/{bookingId}",
+      "path": "/bookings/BKG-10001",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Booking"
+          }
+        }
+      },
+      "mutating": false
+    },
+    {
+      "id": "getBooking.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getBooking: missing auth → 401",
+      "operationId": "getBooking",
+      "method": "GET",
+      "pathTemplate": "/bookings/{bookingId}",
+      "path": "/bookings/BKG-10001",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getBooking.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getBooking: unknown id → 404",
+      "operationId": "getBooking",
+      "method": "GET",
+      "pathTemplate": "/bookings/{bookingId}",
+      "path": "/bookings/BKG-99999",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getBooking.RATE_LIMIT",
+      "kind": "RATE_LIMIT",
+      "category": "TRAFFIC",
+      "name": "getBooking: rate limit → 429",
+      "operationId": "getBooking",
+      "method": "GET",
+      "pathTemplate": "/bookings/{bookingId}",
+      "path": "/bookings/BKG-10001",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          429
+        ],
+        "errorModel": true
+      },
+      "mutating": false,
+      "maxCalls": 300
+    }
+  ],
+  "hash": "sha256:610d772dd9b1c9b099b7c595cffe8a0a972343b9e48285de644bea1bb204dc65"
+}

@@ -1,0 +1,61 @@
+{
+  "name": "booking-v1-product",
+  "displayName": "Booking API v1",
+  "description": "Booking API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    },
+    {
+      "name": "security.profile",
+      "value": "internal-apikey"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "booking-v1",
+        "operations": [
+          {
+            "resource": "/bookings",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "booking-v1",
+        "operations": [
+          {
+            "resource": "/bookings/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

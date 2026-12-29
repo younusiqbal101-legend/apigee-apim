@@ -1,0 +1,12 @@
+{
+  "appName": "booking-test-app",
+  "kind": "DEVELOPER",
+  "owner": "tester@example.com",
+  "consumerName": "booking-test-team",
+  "apiProducts": [
+    "booking-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}
