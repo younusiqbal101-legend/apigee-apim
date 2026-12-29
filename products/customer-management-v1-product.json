@@ -1,0 +1,63 @@
+{
+  "name": "customer-management-v1-product",
+  "displayName": "Customer Management API v1",
+  "description": "Customer Management API",
+  "approvalType": "auto",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    },
+    {
+      "name": "security.profile",
+      "value": "internal-apikey"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "customer-management-v1",
+        "operations": [
+          {
+            "resource": "/users",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "15000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      },
+      {
+        "apiSource": "customer-management-v1",
+        "operations": [
+          {
+            "resource": "/users/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "15000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      }
+    ]
+  }
+}

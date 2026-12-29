@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-CorrelationId">
+  <AssignVariable>
+    <Name>request.header.X-Correlation-ID</Name>
+    <Template>{firstnonnull(request.header.X-Correlation-ID,messageid)}</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

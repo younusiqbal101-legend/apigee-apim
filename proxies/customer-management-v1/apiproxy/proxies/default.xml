@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Customer Management API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>FC-SecurityRaise</Name><Condition>secbase.result.raise = &quot;true&quot;</Condition></Step>
+      <Step><Name>FC-SecurityGuard</Name><Condition>(secbase.applied != &quot;true&quot;) or (secbase.profile != &quot;internal-apikey&quot;)</Condition></Step>
+      <Step><Name>FC-SqlInjection</Name></Step>
+      <Step><Name>OAS-ValidateRequest</Name></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="getCustomerById">
+      <Description>GET /users/{id}</Description>
+      <Request>
+        <Step><Name>AM-Op-getCustomerById</Name></Step>
+        <Step><Name>FC-Traffic-getCustomerById</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/users/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="updateCustomer">
+      <Description>PATCH /users/{id}</Description>
+      <Request>
+        <Step><Name>AM-Op-updateCustomer</Name></Step>
+        <Step><Name>FC-Traffic-updateCustomer</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/users/*") and (request.verb = "PATCH")</Condition>
+    </Flow>
+    <Flow name="getCustomers">
+      <Description>GET /users</Description>
+      <Request>
+        <Step><Name>AM-Op-getCustomers</Name></Step>
+        <Step><Name>FC-Traffic-getCustomers</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/users") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="createCustomer">
+      <Description>POST /users</Description>
+      <Request>
+        <Step><Name>AM-Op-createCustomer</Name></Step>
+        <Step><Name>FC-Traffic-createCustomer</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/users") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+      <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name><Condition>errfw.result.source = null</Condition></Step>
+    <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    <Step><Name>AM-TrafficRetryAfter</Name><Condition>traffic.headers.retryAfter != null</Condition></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <Step><Name>FC-sf-hook-postproxy-v1</Name><Condition>obs.logged != &quot;true&quot;</Condition></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/customer-management/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="getCustomerById">
+    <Condition>(proxy.pathsuffix MatchesPath "/users/*") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>getCustomerById</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="updateCustomer">
+    <Condition>(proxy.pathsuffix MatchesPath "/users/*") and (request.verb = "PATCH")</Condition>
+    <TargetEndpoint>updateCustomer</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="getCustomers">
+    <Condition>(proxy.pathsuffix MatchesPath "/users") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>getCustomers</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="createCustomer">
+    <Condition>(proxy.pathsuffix MatchesPath "/users") and (request.verb = "POST")</Condition>
+    <TargetEndpoint>createCustomer</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>
