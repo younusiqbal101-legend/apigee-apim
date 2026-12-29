@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Raises the SQLI error through the error framework. The SQLI.* catalogue entries win; until they are deployed,
+     override=true returns the status, reason and message set by sqli-scan.js. -->
+<FlowCallout continueOnError="false" enabled="true" name="FC-SqliRaise">
+  <SharedFlowBundle>sf-error-handler-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="errfw.input.system">SQLI</Parameter>
+    <Parameter name="errfw.input.code" ref="sqli.result.code"/>
+    <Parameter name="errfw.input.httpStatus" ref="sqli.result.status"/>
+    <Parameter name="errfw.input.reason" ref="sqli.result.reason"/>
+    <Parameter name="errfw.input.message" ref="sqli.result.message"/>
+    <Parameter name="errfw.input.override">true</Parameter>
+    <Parameter name="errfw.input.raise">true</Parameter>
+  </Parameters>
+</FlowCallout>

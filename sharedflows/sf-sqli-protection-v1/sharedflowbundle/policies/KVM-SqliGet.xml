@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: a missing KVM or entry never switches the protection off – sqli-scan.js then uses the general
+     settings, and the built-in patterns when the KVM has none. Entries are cached for 2 minutes, so a deployed change
+     is used within 2 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-SqliGet" mapIdentifier="sqli-protection">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>120</ExpiryTimeInSecs>
+  <Get assignTo="sqli.kvm.patterns">
+    <Key><Parameter>PATTERNS</Parameter></Key>
+  </Get>
+  <Get assignTo="sqli.kvm.general">
+    <Key><Parameter>GENERAL</Parameter></Key>
+  </Get>
+  <Get assignTo="sqli.kvm.proxy">
+    <Key><Parameter ref="sqli.kvm.proxyKey"/></Key>
+  </Get>
+</KeyValueMapOperations>

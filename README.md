@@ -71,6 +71,7 @@ Platform shared flows that the portal references (deploy once per environment):
 | `sf-cache-v1` | F6 pattern: per-consumer response cache for GET operations, `X-Cache` HIT / MISS; a hit skips the backend through the proxy's `pattern-short-circuit` RouteRule (portal Guide 25) | ✅ included |
 | `sf-idempotency-v1` | F6 pattern: `Idempotency-Key` on create operations – replay of the first 2xx answer, 422 on a reused key (portal Guide 25) | ✅ included |
 | `sf-config-lookup-v1` | Configuration management: returns the value of one key of an environment KVM (`config.input.kvm` / `config.input.key`); secrets (and keys listed in the KVM entry `config.maskedKeys`) only into `private.*`; platform KVMs refused; `CONFIG.CONFIG_LOOKUP_INVALID` / `CONFIG.CONFIG_KEY_NOT_FOUND` through `sf-error-handler-v1` (portal Guide 31) | ✅ included |
+| `sf-sqli-protection-v1` | SQL injection protection: checks query string, path, headers and payload against the patterns of the `sqli-protection` KVM (`PATTERNS`, `GENERAL`, `P.<proxy>`); called from generated `FC-SqlInjection` after authentication; `SQLI.*` errors through `sf-error-handler-v1` (portal Guide 37) | ✅ included |
 | `sf-traffic-policy-v1` | Traffic framework (F4): backend protection + per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM; 429 / 403 through `sf-error-handler-v1` (see portal Guide 11) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |
 | `sf-response-cache-v1` | Response cache keyed by client_id + path | build per platform standard |
@@ -128,6 +129,17 @@ by hand – change them in the portal. The portal deploys them with `apigee-conf
 production through `apigee-kvm-<kvm>-prod` after the merge. Proxies read a value with a FlowCallout to `sf-config-lookup-v1`;
 `ci/scripts/config-check.js` checks before a release that the keys they read exist in the target environment.
 Deploy `sf-config-lookup-v1` after `sf-error-handler-v1` (it raises through it).
+
+## SQL injection protection
+
+The `sqli-protection` KVM is written by the portal only (Security → SQL Injection), after a second person approved each change:
+
+- `kvms/<env>/sqli-protection.json` – all approved patterns, the general settings and the settings of every API of the environment.
+  Deployed with `apigee-config-platform` (branch `portal/sqli-<env>`); production through `apigee-kvm-sqli-protection-prod` after the merge.
+- `kvms/<dev>/framework/<proxy>/sqli-protection.json` – the entry of one API, written by its development request (dev only).
+
+Deploy `sf-sqli-protection-v1` after `sf-error-handler-v1` (it raises through it). Until the KVM exists in an environment, the
+shared flow uses its built-in patterns and default settings.
 
 ## Mediation patterns (F6)
 

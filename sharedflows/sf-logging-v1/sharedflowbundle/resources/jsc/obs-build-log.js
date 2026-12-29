@@ -9,6 +9,7 @@
  * (an unsalted hash of an IPv4 address can be reversed).
  *
  * dataClass (F3): the API's data class from KVM data-governance – Cloud Logging routes the entry to the retention of the class.
+ * sqlInjection: <action>:<pattern id>:<location> when sf-sqli-protection-v1 found something (blocked or only monitored).
  *
  * OUTPUT: obs.log.message (JSON string for ML-CloudLogging)
  */
@@ -54,6 +55,12 @@
     }
   }
 
+  /** sf-sqli-protection-v1: action, pattern id and location of a detection (never the content); null when nothing was found. */
+  function sqlInjection() {
+    var v = str("sqli.log");
+    return /^(BLOCK|MONITOR):[a-z0-9-]{1,63}:(query|path|header|payload|request)$/.test(v) ? v : null;
+  }
+
   var r = function (k) { return str("obs.result." + k); };
   var entry = {
     schemaVersion: 1,
@@ -83,7 +90,8 @@
     latencyBucket: r("latencyBucket"),
     backendCalled: r("backendCalled") === "true",
     clientIpHash: ipHash(),
-    dataClass: dataClass()
+    dataClass: dataClass(),
+    sqlInjection: sqlInjection()
   };
   context.setVariable("obs.log.message", JSON.stringify(entry));
 })();

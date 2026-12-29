@@ -11,7 +11,7 @@
 #                SEC_FILE (security only, F2: file to apply; default security/environments/<CONFIG_FOLDER>.json)
 #                DATA_FILE (datagov only, F3: file to apply; default data/environments/<CONFIG_FOLDER>.json)
 #                CONFIG_SCOPE (config only, F7: check | comma list of targetserver:<n>, kvm:<n>, propertyset:<n>; default check)
-#                PLATFORM_KVMS (F7 completeness check: KVMs filled by platform pipelines; default error-catalog,traffic-limits,observability-config)
+#                PLATFORM_KVMS (F7 completeness check: KVMs filled by platform pipelines; default error-catalog,traffic-limits,observability-config,sqli-protection)
 #                SKIP_CONFIG_CHECK (true = skip the F7 pre-deploy completeness check of a proxy; emergencies only, logged)
 #                ARTIFACT_KIND, REVISION, ACTION (revision only, F8: deploy an EXISTING revision of a proxy / shared flow –
 #                promote = build once, deploy many; rollback = back to an earlier revision)
@@ -100,7 +100,7 @@ config_check() {  # $1 = bundle dir
   fi
   [ -f ci/scripts/config-check.js ] || { echo "ci/scripts/config-check.js not on this branch – configuration check skipped"; return 0; }
   TOKEN="$TOKEN" ENV_URL="$ENV_URL" node ci/scripts/config-check.js --bundle "$1" --folder "$CONFIG_FOLDER" \
-    --platform-kvms "${PLATFORM_KVMS:-error-catalog,traffic-limits,observability-config}" \
+    --platform-kvms "${PLATFORM_KVMS:-error-catalog,traffic-limits,observability-config,sqli-protection}" \
     || fail "configuration of $DEPLOY_ENV is incomplete for $ARTIFACT_NAME (see above). Nothing was deployed."
 }
 
