@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle name="sf-sqli-protection-v1">
+  <DisplayName>sf-sqli-protection-v1</DisplayName>
+  <Description>SQL injection protection: checks query parameters, path, headers and payload against the patterns of the sqli-protection KVM, with the general or the proxy's own settings (both managed in the portal)</Description>
+</SharedFlowBundle>

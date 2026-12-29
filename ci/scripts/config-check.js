@@ -21,8 +21,8 @@ const fs = require('fs');
 const path = require('path');
 
 const PLACEHOLDER = 'CHANGE-ME';
-/** KVMs filled by the platform frameworks (error catalogue, F4 traffic limits, F5 observability), not by the API team. */
-const DEFAULT_PLATFORM_KVMS = ['error-catalog', 'traffic-limits', 'observability-config'];
+/** KVMs filled by the platform frameworks (error catalogue, F4 traffic limits, F5 observability, SQL injection protection), not by the API team. */
+const DEFAULT_PLATFORM_KVMS = ['error-catalog', 'traffic-limits', 'observability-config', 'sqli-protection'];
 
 const unique = (xs) => [...new Set(xs)].sort();
 

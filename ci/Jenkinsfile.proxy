@@ -43,7 +43,7 @@ pipeline {
           set +x
           TOKEN=$(cat .token) ENV_URL="$APIGEE_API/organizations/$APIGEE_ORG/environments/$APIGEE_ENV" \
             node ci/scripts/config-check.js --bundle "$ARTIFACT_PATH" --folder "$APIGEE_ENV" \
-              --platform-kvms "${PLATFORM_KVMS:-error-catalog,traffic-limits,observability-config}"
+              --platform-kvms "${PLATFORM_KVMS:-error-catalog,traffic-limits,observability-config,sqli-protection}"
         '''
       }
     }
