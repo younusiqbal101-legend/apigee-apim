@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="true" enabled="true" name="AM-Op-getAccount">
+  <AssignVariable>
+    <Name>obs.input.operation</Name>
+    <Value>getAccount</Value>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>obs.input.pathTemplate</Name>
+    <Value>/accounts/{accountId}</Value>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>
