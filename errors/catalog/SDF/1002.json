@@ -1,0 +1,23 @@
+{
+  "key": "SDF.1002",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "UNAUTHORIZED_PAYMENT",
+      "message": "NOT VALID PAY"
+    }
+  },
+  "errorCode": "1002",
+  "errorSystem": "SDF",
+  "httpStatusCode": 400,
+  "defaultLanguage": "en",
+  "returnActualCode": true,
+  "returnActualMessage": true,
+  "proxies": [
+    "customer-management-v1"
+  ],
+  "tags": [
+    "cusotmet"
+  ],
+  "apimTask": "APIM-9012"
+}
