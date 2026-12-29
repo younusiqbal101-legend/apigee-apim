@@ -1,0 +1,438 @@
+info:
+  title: Customer Management API
+  contact:
+    name: Younus Iqbal
+    email: younusiqbal.tech101@gmail.com
+  version: 1.0.0
+  description: Customer API using JSONPlaceholder public mock service
+  x-api-metadata:
+    domain: customer
+    apiName: customer-management
+    buildMode: STANDARD
+    ownerTeam: B2C
+    consumerType: INTERNAL
+    dataClassification: CONFIDENTIAL
+tags:
+  - name: Customers
+    description: Customer management operations
+paths:
+  /users:
+    get:
+      tags:
+        - Customers
+      summary: Get all customers
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetCustomersResponse"
+              example:
+                - id: 1
+                  name: Sample item
+                  email: user@example.com
+                  phone: "+919800000000"
+                  website: sample-website
+                  username: Sample item
+          description: Customers retrieved successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Get all customers.
+      operationId: getCustomers
+      x-target-operation:
+        path: /users
+        method: GET
+        operationId: getCustomers
+    post:
+      tags:
+        - Customers
+      summary: Create customer
+      security:
+        - apiKeyHeader: []
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+              example:
+                id: 1
+                name: Sample item
+                email: user@example.com
+                phone: "+919800000000"
+                website: sample-website
+                username: Sample item
+          headers:
+            Location:
+              schema:
+                type: string
+                maxLength: 512
+              description: URL of the created resource
+          description: Customer created successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      description: Create customer.
+      operationId: createCustomer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomer"
+            example:
+              name: Sample item
+              email: user@example.com
+              phone: "+919800000000"
+              username: Sample item
+        required: true
+      x-target-operation:
+        path: /users
+        method: POST
+        operationId: createCustomer
+  /users/{id}:
+    get:
+      tags:
+        - Customers
+      summary: Get customer by ID
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+              example:
+                id: 1
+                name: Sample item
+                email: user@example.com
+                phone: "+919800000000"
+                website: sample-website
+                username: Sample item
+          description: Customer retrieved successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Get customer by ID.
+      operationId: getCustomerById
+      x-target-operation:
+        path: /users/{id}
+        method: GET
+        operationId: getCustomerById
+    patch:
+      tags:
+        - Customers
+      summary: Update customer
+      security:
+        - apiKeyHeader: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+              example:
+                id: 1
+                name: Sample item
+                email: user@example.com
+                phone: "+919800000000"
+                website: sample-website
+                username: Sample item
+          description: Customer updated successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      description: Update customer.
+      operationId: updateCustomer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCustomer"
+            example:
+              name: Sample item
+              email: user@example.com
+              phone: "+919800000000"
+              website: sample-website
+              username: Sample item
+        required: true
+      x-target-operation:
+        path: /users/{id}
+        method: PATCH
+        operationId: updateCustomer
+    parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        example: 1
+        required: true
+        description: Customer ID
+openapi: 3.0.3
+servers:
+  - url: https://api.techmarvaly.com/customer-management/v1
+    description: API gateway (Apigee X)
+security:
+  - apiKeyHeader: []
+x-backend:
+  host: jsonplaceholder.typicode.com
+  name: customer-management-backend
+  port: 443
+  basePath: /
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+      x-standard: api-standards/v1/common.yaml#/components/schemas/Error
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          x-pii: true
+          format: email
+          x-data-term: customer.email
+        phone:
+          type: string
+          x-pii: true
+          maxLength: 255
+          x-data-term: customer.phone
+        website:
+          type: string
+          maxLength: 255
+        username:
+          type: string
+          maxLength: 255
+    CreateCustomer:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          x-pii: true
+          format: email
+          x-data-term: customer.email
+        phone:
+          type: string
+          x-pii: true
+          maxLength: 255
+          x-data-term: customer.phone
+        username:
+          type: string
+          maxLength: 255
+    UpdateCustomer:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          x-pii: true
+          format: email
+          x-data-term: customer.email
+        phone:
+          type: string
+          x-pii: true
+          maxLength: 255
+          x-data-term: customer.phone
+        website:
+          type: string
+          maxLength: 255
+        username:
+          type: string
+          maxLength: 255
+      minProperties: 1
+    GetCustomersResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/Customer"
+      maxItems: 100
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Conflict
+      description: Conflict with the current state of the resource
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/NotFound
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Forbidden
+      description: Not allowed (scope, permission or certificate)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/BadRequest
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/ServerError
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Unauthorized
+      description: Missing or invalid credentials
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/TooManyRequests
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/UnprocessableEntity
+      description: Business rule violation
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/limit
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/offset
+      description: Number of items to skip.
+    idempotencyKey:
+      in: header
+      name: Idempotency-Key
+      schema:
+        type: string
+        maxLength: 64
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/idempotencyKey
+      description: Unique key so that a retried request is not processed twice.
+  securitySchemes:
+    apiKeyHeader:
+      in: header
+      name: x-api-key
+      type: apiKey
+      description: API key issued through the developer portal.
+x-generation:
+  jobId: 8622c3ea-3ad9-4999-aaed-57e3c55997d1
+  analyzer: heuristic
+  sourceRefs: []
+  generatedAt: 2026-12-29T14:26:16.700Z
+  generatedBy: api-developer-portal/yaml-generator
+  sourceDocuments:
+    - customer-management-api.yaml
+    - Customer_Management_SDD.md
+    - Customer_Management_BRD.md
+  integrationPoint: Customer Management API
+  targetSpecification:
+    format: OpenAPI 3.0
+    version: 1.0.0
+    fileName: customer-management-api.yaml
+    resources: 4
+  securityReviewRequired: true

@@ -1,0 +1,12 @@
+{
+  "appName": "ods-app",
+  "kind": "DEVELOPER",
+  "owner": "younusiqbal.tech101@gmail.com",
+  "consumerName": "ods",
+  "apiProducts": [
+    "customer-management-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}
