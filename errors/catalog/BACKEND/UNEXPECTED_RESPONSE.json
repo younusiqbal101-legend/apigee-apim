@@ -1,0 +1,21 @@
+{
+  "key": "BACKEND.UNEXPECTED_RESPONSE",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "BACKEND_ERROR",
+      "message": "The backend service returned an answer that could not be processed."
+    }
+  },
+  "errorCode": "UNEXPECTED_RESPONSE",
+  "errorSystem": "BACKEND",
+  "httpStatusCode": 502,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [
+    "backend"
+  ],
+  "apimTask": "PLATFORM-SETUP"
+}
