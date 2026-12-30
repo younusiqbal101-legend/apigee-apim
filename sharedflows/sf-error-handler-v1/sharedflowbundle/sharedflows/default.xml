@@ -11,14 +11,15 @@
     errfw.input.reason       error reason to use when overriding                 (optional)
     errfw.input.language     language, e.g. en / hi (default: Accept-Language)   (optional)
     errfw.input.override     true = input values replace the DEFAULT error's values when the code is not in the catalogue
-    errfw.input.details      JSON array/object added as "details"                (optional)
     errfw.input.raise        true = raise a fault (use in request/response flows); default false = set the response (use in FaultRules)
 
   LOOKUP (KVM "error-catalog", environment scope, key = SYSTEM.CODE):
     1. <SYSTEM>.<CODE>   2. <SYSTEM>.DEFAULT   3. GLOBAL.DEFAULT   4. built-in 500 error (KVM missing/unreadable)
 
   OUTPUT: response status = httpStatusCode of the resolved error, JSON body
-    {"code","system","message","reason","correlationId","details"?}  and variables errfw.result.*
+    {"code","message","reason","APIMsgRefId","timestamp"}  and variables errfw.result.*
+    APIMsgRefId = messageid (also in the header X-APIMsgRefId), timestamp = ISO 8601 UTC. The error system and the
+    correlation id are only in errfw.result.system / errfw.result.correlationId (logs) and the header X-Correlation-ID.
   PASS-THROUGH (set per error in the portal, stored in the KVM value): returnActualCode = true returns the passed
     errfw.input.code as "code"; returnActualMessage = true returns the passed errfw.input.message as "message".
 -->

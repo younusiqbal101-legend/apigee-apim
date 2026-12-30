@@ -13,6 +13,10 @@
  *   returnActualCode    = true -> "code" is the error code passed in errfw.input.code (as passed, e.g. a backend code)
  *   returnActualMessage = true -> "message" is the description passed in errfw.input.message (if one was passed)
  * Missing flags (entries deployed before they existed) mean false.
+ *
+ * Body = the standard error object (standards library, schema Error), exactly: code, message, reason,
+ * APIMsgRefId (message id of the call, same value as the response header X-APIMsgRefId), timestamp (ISO 8601, UTC).
+ * The error system and the correlation id stay in errfw.result.* (logs, header X-Correlation-ID).
  * ES5 only (Apigee JavaScript runtime).
  */
 (function () {
@@ -122,21 +126,11 @@
   var correlationId = str("request.header.X-Correlation-ID") || str("messageid");
   var body = {
     code: result.code,
-    system: result.system,
     message: result.message,
     reason: result.reason,
-    correlationId: correlationId
+    APIMsgRefId: str("messageid"),
+    timestamp: new Date().toISOString()
   };
-
-  var details = str("errfw.input.details");
-  if (details) {
-    try {
-      var d = JSON.parse(details);
-      body.details = Object.prototype.toString.call(d) === "[object Array]" ? d : [d];
-    } catch (ignore) {
-      body.details = [{ issue: details }];
-    }
-  }
 
   context.setVariable("errfw.response.status", String(result.status));
   context.setVariable("errfw.response.reasonPhrase", REASON_PHRASES[result.status] || (result.status >= 500 ? "Server Error" : "Client Error"));

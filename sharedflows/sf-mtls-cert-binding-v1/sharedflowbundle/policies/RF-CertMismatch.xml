@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <RaiseFault continueOnError="false" enabled="true" name="RF-CertMismatch">
   <FaultResponse>
+    <!-- a time format with colons must come from a variable -->
+    <AssignVariable>
+      <Name>apierror.timeFormat</Name>
+      <Value>yyyy-MM-dd'T'HH:mm:ss.SSS'Z'</Value>
+    </AssignVariable>
     <Set>
       <StatusCode>403</StatusCode>
       <ReasonPhrase>Forbidden</ReasonPhrase>
-      <Payload contentType="application/json">{"code":"CERTIFICATE_MISMATCH","message":"Client certificate is not bound to this application","correlationId":"{request.header.X-Correlation-ID}"}</Payload>
+      <Payload contentType="application/json">{"code":"CERTIFICATE_MISMATCH","message":"Client certificate is not bound to this application","reason":"FORBIDDEN","APIMsgRefId":"{messageid}","timestamp":"{timeFormatUTCMs(apierror.timeFormat,system.timestamp)}"}</Payload>
     </Set>
   </FaultResponse>
   <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
