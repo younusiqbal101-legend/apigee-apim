@@ -1,0 +1,382 @@
+info:
+  title: Task List API
+  contact:
+    name: Younus Iqbal
+    email: younusiqbal.tech101@gmail.com
+  version: 1.0.0
+  description: Task List API – generated from the requirement documents for
+    integration point "Task List".
+  x-api-metadata:
+    domain: operations
+    apiName: task-list
+    buildMode: PASS_THROUGH
+    ownerTeam: api-platform
+    consumerType: EXTERNAL
+    dataClassification: CONFIDENTIAL
+tags:
+  - name: todos
+    description: Operations on todos
+paths:
+  /todos:
+    get:
+      tags:
+        - todos
+      summary: List tasks
+      security:
+        - oauth2:
+            - todos.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTodosResponse"
+              example:
+                - id: 1
+                  title: sample-title
+                  userId: 1
+                  completed: true
+          headers:
+            X-APIMsgRefId:
+              $ref: "#/components/headers/XAPIMsgRefId"
+            X-Client-Identifier:
+              $ref: "#/components/headers/XClientIdentifier"
+            X-Client-CorrelationId:
+              $ref: "#/components/headers/XClientCorrelationId"
+          description: Tasks
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - in: query
+          name: userId
+          schema:
+            type: integer
+          required: false
+          description: user id.
+        - $ref: "#/components/parameters/clientIdentifier"
+        - $ref: "#/components/parameters/clientCorrelationId"
+      description: List tasks.
+      operationId: listTodos
+      x-target-operation:
+        path: /todos
+        method: GET
+        operationId: listTodos
+  /todos/{id}:
+    get:
+      tags:
+        - todos
+      summary: Read one task
+      security:
+        - oauth2:
+            - todos.read
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+              example:
+                id: 1
+                title: sample-title
+                userId: 1
+                completed: true
+          headers:
+            X-APIMsgRefId:
+              $ref: "#/components/headers/XAPIMsgRefId"
+            X-Client-Identifier:
+              $ref: "#/components/headers/XClientIdentifier"
+            X-Client-CorrelationId:
+              $ref: "#/components/headers/XClientCorrelationId"
+          description: Task
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/clientIdentifier"
+        - $ref: "#/components/parameters/clientCorrelationId"
+      description: Read one task.
+      operationId: getTodo
+      x-target-operation:
+        path: /todos/{id}
+        method: GET
+        operationId: getTodo
+    parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+        description: id of the todos.
+openapi: 3.0.3
+servers:
+  - url: https://api.company.com/task-list/v1
+    description: API gateway (Apigee X)
+security:
+  - oauth2:
+      - todos.read
+x-backend:
+  host: jsonplaceholder.typicode.com
+  name: task-list-backend
+  port: 443
+  basePath: /
+  protocol: https
+components:
+  headers:
+    XAPIMsgRefId:
+      schema:
+        type: string
+        maxLength: 128
+      x-standard: api-standards/v1/common.yaml#/components/headers/XAPIMsgRefId
+      description: Reference of this call given by the API gateway. Quote it when you
+        contact support.
+    XClientIdentifier:
+      schema:
+        type: string
+        maxLength: 64
+      x-standard: api-standards/v1/common.yaml#/components/headers/XClientIdentifier
+      description: The X-Client-Identifier of the request (left out when the request
+        had none).
+    XClientCorrelationId:
+      schema:
+        type: string
+        maxLength: 64
+      x-standard: api-standards/v1/common.yaml#/components/headers/XClientCorrelationId
+      description: The X-Client-CorrelationId of the request (left out when the
+        request had none).
+  schemas:
+    Todo:
+      type: object
+      required:
+        - userId
+        - id
+        - title
+        - completed
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 200
+        userId:
+          type: integer
+        completed:
+          type: boolean
+      x-target-schema: true
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - reason
+        - APIMsgRefId
+        - timestamp
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          description: Error code.
+        reason:
+          type: string
+          maxLength: 100
+          description: Short reason in capitals, for example NOT_FOUND.
+        message:
+          type: string
+          maxLength: 1000
+          description: Text that explains the error.
+        timestamp:
+          type: string
+          format: date-time
+          description: Time of the error (UTC).
+        APIMsgRefId:
+          type: string
+          maxLength: 128
+          description: Reference of this call given by the API gateway. Quote it when you
+            contact support.
+      x-standard: api-standards/v1/common.yaml#/components/schemas/Error
+      description: Standard error object of every 4xx and 5xx response.
+    ListTodosResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/Todo"
+      x-target-schema: true
+  responses:
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Conflict
+      description: Conflict with the current state of the resource
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/NotFound
+      description: Resource not found
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Forbidden
+      description: Not allowed (scope, permission or certificate)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/BadRequest
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/ServerError
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Unauthorized
+      description: Missing or invalid credentials
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/TooManyRequests
+      description: Rate limit exceeded
+    UnprocessableEntity:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        X-APIMsgRefId:
+          $ref: "#/components/headers/XAPIMsgRefId"
+        X-Client-Identifier:
+          $ref: "#/components/headers/XClientIdentifier"
+        X-Client-CorrelationId:
+          $ref: "#/components/headers/XClientCorrelationId"
+      x-standard: api-standards/v1/common.yaml#/components/responses/UnprocessableEntity
+      description: Business rule violation
+  parameters:
+    clientIdentifier:
+      in: header
+      name: X-Client-Identifier
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$
+        maxLength: 64
+      example: mobile-app
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/clientIdentifier
+      description: Identifies the calling application or channel, e.g. mobile-app.
+        Returned unchanged in the response.
+    clientCorrelationId:
+      in: header
+      name: X-Client-CorrelationId
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$
+        maxLength: 64
+      example: 7f3a1c52-0b9e-4d1f-8a57-2c6e9d40b311
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/clientCorrelationId
+      description: The consumer's own id of this call. Returned unchanged in the
+        response, so the consumer can match the two.
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            todos.read: Read todos
+          tokenUrl: https://api.company.com/oauth/v1/token
+      description: OAuth 2.0 client credentials over mutual TLS. Access tokens are
+        bound to the client certificate.
+x-generation:
+  jobId: be7e5077-c49c-4c73-a406-6d469be01959
+  analyzer: heuristic
+  sourceRefs: []
+  generatedAt: 2026-12-30T13:32:42.152Z
+  generatedBy: api-developer-portal/yaml-generator
+  sourceDocuments:
+    - task-target.yaml
+  integrationPoint: Task List
+  targetSpecification:
+    format: OpenAPI 3.0
+    version: 1.0.0
+    fileName: task-target.yaml
+    resources: 2
+  securityReviewRequired: true
+x-mtls-required: true

@@ -1,0 +1,10 @@
+{
+  "name": "target-responses",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "task-list-v1",
+      "value": "{\"default\":{\"format\":\"JSON\",\"success\":[200],\"error\":{\"code\":\"errorcode\",\"message\":\"description\",\"system\":\"SDF\"},\"system\":\"SDF\",\"errorStatus\":502}}"
+    }
+  ]
+}
