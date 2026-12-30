@@ -72,6 +72,7 @@ Platform shared flows that the portal references (deploy once per environment):
 | `sf-idempotency-v1` | F6 pattern: `Idempotency-Key` on create operations – replay of the first 2xx answer, 422 on a reused key (portal Guide 25) | ✅ included |
 | `sf-config-lookup-v1` | Configuration management: returns the value of one key of an environment KVM (`config.input.kvm` / `config.input.key`); secrets (and keys listed in the KVM entry `config.maskedKeys`) only into `private.*`; platform KVMs refused; `CONFIG.CONFIG_LOOKUP_INVALID` / `CONFIG.CONFIG_KEY_NOT_FOUND` through `sf-error-handler-v1` (portal Guide 31) | ✅ included |
 | `sf-sqli-protection-v1` | SQL injection protection: checks query string, path, headers and payload against the patterns of the `sqli-protection` KVM (`PATTERNS`, `GENERAL`, `P.<proxy>`); called from generated `FC-SqlInjection` after authentication; `SQLI.*` errors through `sf-error-handler-v1` (portal Guide 37) | ✅ included |
+| `sf-target-response-v1` | Target response handling: first response step of every generated TargetEndpoint (`FC-TargetResponse-<endpoint>`); decides success or error with the rules of the `target-responses` KVM, raises errors through `sf-error-handler-v1` with the backend's code and description (portal Guide 39) | ✅ included |
 | `sf-traffic-policy-v1` | Traffic framework (F4): backend protection + per-consumer spike arrest and quota at product, proxy and resource level from the traffic-limits KVM; 429 / 403 through `sf-error-handler-v1` (see portal Guide 11) | ✅ included |
 | `sf-pii-masking-v1` | Masks personal data before logging | build per platform standard |
 | `sf-response-cache-v1` | Response cache keyed by client_id + path | build per platform standard |
@@ -140,6 +141,18 @@ The `sqli-protection` KVM is written by the portal only (Security → SQL Inject
 
 Deploy `sf-sqli-protection-v1` after `sf-error-handler-v1` (it raises through it). Until the KVM exists in an environment, the
 shared flow uses its built-in patterns and default settings.
+
+## Target response handling
+
+`kvms/<env>/framework/<proxy>/target-responses.json` holds the success and error rules of one API's backends (KVM `target-responses`,
+key = proxy name). The portal writes the same file for every environment; change it with a development request, not by hand.
+
+- dev: `apigee-kvm-target-responses`, run by the provisioning.
+- production and other release environments: `apigee-kvm-target-responses-prod` / `-branch`, before the proxy's job. A KVM release job
+  applies `kvms/<env>/<kvm>.json` and the files of all APIs under `kvms/<env>/framework/*/<kvm>.json`; the first wins when both hold
+  a key, and files that still contain `CHANGE-ME` are skipped.
+
+Deploy `sf-target-response-v1` after `sf-error-handler-v1` and `sf-target-logging-v1` (it calls both) and before any proxy.
 
 ## Mediation patterns (F6)
 

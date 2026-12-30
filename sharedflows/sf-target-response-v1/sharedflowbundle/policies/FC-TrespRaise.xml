@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Raises the backend's error through the error framework. A catalogue entry <system>.<code> decides status, reason and
+     message; for a code that is not in the catalogue override=true returns the values found by tresp-check.js. -->
+<FlowCallout continueOnError="false" enabled="true" name="FC-TrespRaise">
+  <SharedFlowBundle>sf-error-handler-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="errfw.input.system" ref="tresp.result.system"/>
+    <Parameter name="errfw.input.code" ref="tresp.result.code"/>
+    <Parameter name="errfw.input.httpStatus" ref="tresp.result.status"/>
+    <Parameter name="errfw.input.reason" ref="tresp.result.reason"/>
+    <Parameter name="errfw.input.message" ref="tresp.result.message"/>
+    <Parameter name="errfw.input.override">true</Parameter>
+    <Parameter name="errfw.input.raise">true</Parameter>
+  </Parameters>
+</FlowCallout>

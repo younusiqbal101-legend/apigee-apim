@@ -21,7 +21,7 @@
     <assignTo>              the value, when config.input.assignTo is given
   A key listed in the KVM entry config.maskedKeys (written by the portal for secret entries) is always treated as a secret.
   Platform KVMs (error-catalog, traffic-limits, observability-config, security-profiles, data-governance, target-auth,
-  sqli-protection)
+  sqli-protection, target-responses)
   cannot be read with this shared flow.
 
   ERRORS through sf-error-handler-v1, system CONFIG (HTTP 500):

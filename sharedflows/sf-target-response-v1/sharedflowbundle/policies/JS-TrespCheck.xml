@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError=false: an answer that cannot be checked is not returned as a success. -->
+<Javascript continueOnError="false" enabled="true" timeLimit="3000" name="JS-TrespCheck">
+  <ResourceURL>jsc://tresp-check.js</ResourceURL>
+</Javascript>

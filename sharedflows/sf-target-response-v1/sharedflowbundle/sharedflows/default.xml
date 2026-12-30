@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Target response handling. Called with a FlowCallout (FC-TargetResponse-<endpoint>) as the first step of the response
+  PreFlow of EVERY TargetEndpoint the portal generates. The rules are captured with the target details in the development
+  request (Targets → Backend response).
+
+  INPUT (FlowCallout <Parameters>):
+    tresp.input.key        key of the proxy in the KVM (the proxy name)              (required)
+    tresp.input.endpoint   name of the TargetEndpoint                                (required)
+  The backend's answer (status, headers, payload) is read from the response message; it is never copied to a variable.
+
+  KVM "target-responses" (environment scope, cached 2 minutes), one entry per proxy, written by the development request to
+  kvms/<env>/framework/<proxy>/target-responses.json:
+    <proxy>  {"default":{RULES},"endpoints":{"<endpoint>":{RULES}}}     endpoints: only those that differ from default
+    RULES    {"format":"JSON|XML|SOAP|OTHER","success":[200,201],
+              "errorObject":"<field>","status":{"field":"<field>","success":["OK","0"]},        XML and SOAP only
+              "error":{"code":"<field>","message":"<field>","system":"<field>"},"system":"CORE","errorStatus":502}
+    <field>  an element / property name at any depth (errorCode), a JSON path ($.error.code, $.errors[0].code), an XML path
+             from the root without prefixes (/Envelope/Body/result/code), an XML attribute (@code, /result/@code)
+
+  SUCCESS or ERROR
+    JSON, OTHER   the HTTP status only: a status in "success" is a success, every other one an error
+    XML, SOAP     a status outside "success" is an error; otherwise the payload decides: a SOAP Fault, a filled error object, a
+                  status field with another value (or missing) or a payload that is not XML is an error. An answer without
+                  payload is decided by its status.
+  A success is returned as it is (status, headers and payload untouched).
+
+  OUTPUT: tresp.outcome (SUCCESS | ERROR), tresp.decidedBy (HTTP_STATUS | SOAP_FAULT | ERROR_OBJECT | STATUS_FIELD | UNREADABLE),
+          tresp.httpStatus, tresp.format, tresp.endpoint, tresp.warning; on an error tresp.result.system / code / status /
+          reason / message and tresp.log (the code, for the target log entry)
+  ERROR through sf-error-handler-v1:
+    system   the value of error.system, else "system"
+    code     the value of error.code; without one HTTP_<status>, the status field's value, BACKEND_ERROR or UNEXPECTED_RESPONSE
+    status   (code not in the catalogue) a backend 4xx is kept, except 401 / 407: the backend refused the gateway's
+             credentials, not the consumer's; everything else is errorStatus (502)
+    message  (code not in the catalogue) the value of error.message; never the payload, never a text that looks like a stack
+             trace or a database error
+-->
+<SharedFlow name="default">
+  <Step><Name>KVM-TrespGetRules</Name></Step>
+  <Step><Name>JS-TrespCheck</Name></Step>
+  <Step><Name>FC-TrespLog</Name><Condition>tresp.result.raise = "true"</Condition></Step>
+  <Step><Name>FC-TrespRaise</Name><Condition>tresp.result.raise = "true"</Condition></Step>
+</SharedFlow>
