@@ -1,0 +1,63 @@
+{
+  "schema": "apim-data v1",
+  "environment": "eval",
+  "kvm": "data-governance",
+  "prune": false,
+  "debugMask": {
+    "requestJSONPaths": [
+      "$.client_secret",
+      "$.code_verifier",
+      "$.email",
+      "$.password",
+      "$.refresh_token"
+    ],
+    "responseJSONPaths": [
+      "$.access_token",
+      "$.client_secret",
+      "$.email",
+      "$.id_token",
+      "$.items[*].email",
+      "$.refresh_token"
+    ],
+    "faultJSONPaths": [],
+    "variables": [
+      "request.formparam.client_secret",
+      "request.formparam.code_verifier",
+      "request.formparam.password",
+      "request.formparam.refresh_token",
+      "request.header.authorization",
+      "request.header.cookie",
+      "request.header.proxy-authorization",
+      "request.header.x-api-key",
+      "request.queryparam.apikey",
+      "response.header.set-cookie"
+    ]
+  },
+  "entries": [
+    {
+      "key": "A.invoice-api-v1",
+      "value": {
+        "schema": "apim-data v1",
+        "class": "CONFIDENTIAL",
+        "retentionDays": 30,
+        "masked": 3,
+        "version": "1.0.0",
+        "maskFields": [
+          "email"
+        ]
+      }
+    }
+  ],
+  "apis": [
+    {
+      "proxy": "invoice-api-v1",
+      "design": "815da1ee-8c36-4b9b-956a-6f4db5bf060b",
+      "version": "1.0.0",
+      "class": "CONFIDENTIAL",
+      "masked": 3
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (development request)"
+  }
+}

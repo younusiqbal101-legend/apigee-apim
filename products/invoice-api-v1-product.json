@@ -1,0 +1,61 @@
+{
+  "name": "invoice-api-v1-product",
+  "displayName": "Invoice API v1",
+  "description": "Invoice API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "accounts.read",
+    "accounts.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "PARTNER"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "invoice-api-v1",
+        "operations": [
+          {
+            "resource": "/accounts",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "invoice-api-v1",
+        "operations": [
+          {
+            "resource": "/accounts/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RaiseFault continueOnError="false" enabled="true" name="RF-mTLS-Required">
+  <FaultResponse>
+    <Set>
+      <StatusCode>403</StatusCode>
+      <ReasonPhrase>Forbidden</ReasonPhrase>
+      <Headers><Header name="Content-Type">application/json</Header></Headers>
+      <Payload contentType="application/json">{"code":"MTLS_REQUIRED","message":"A valid client certificate is required","correlationId":"{request.header.X-Correlation-ID}"}</Payload>
+    </Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>
