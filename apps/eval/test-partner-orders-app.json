@@ -1,0 +1,13 @@
+{
+  "appName": "test-partner-orders-app",
+  "kind": "DEVELOPER",
+  "owner": "test.partner@example.com",
+  "consumerName": "test-partner",
+  "apiProducts": [
+    "customer-orders-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "PARTNER",
+    "certFingerprint": "AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89"
+  }
+}

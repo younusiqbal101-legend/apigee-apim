@@ -1,0 +1,63 @@
+{
+  "name": "customer-orders-v1-product",
+  "displayName": "Customer Orders API v1",
+  "description": "Customer Orders API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "orders.read"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "PARTNER"
+    },
+    {
+      "name": "security.profile",
+      "value": "partner-mtls-oauth"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "customer-orders-v1",
+        "operations": [
+          {
+            "resource": "/orders",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "customer-orders-v1",
+        "operations": [
+          {
+            "resource": "/customers",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}

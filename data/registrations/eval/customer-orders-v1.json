@@ -1,0 +1,61 @@
+{
+  "schema": "apim-data v1",
+  "environment": "eval",
+  "kvm": "data-governance",
+  "prune": false,
+  "debugMask": {
+    "requestJSONPaths": [
+      "$.client_secret",
+      "$.code_verifier",
+      "$.password",
+      "$.refresh_token"
+    ],
+    "responseJSONPaths": [
+      "$.access_token",
+      "$.client_secret",
+      "$.id_token",
+      "$.items[*].email",
+      "$.refresh_token"
+    ],
+    "faultJSONPaths": [],
+    "variables": [
+      "request.formparam.client_secret",
+      "request.formparam.code_verifier",
+      "request.formparam.password",
+      "request.formparam.refresh_token",
+      "request.header.authorization",
+      "request.header.cookie",
+      "request.header.proxy-authorization",
+      "request.header.x-api-key",
+      "request.queryparam.apikey",
+      "response.header.set-cookie"
+    ]
+  },
+  "entries": [
+    {
+      "key": "A.customer-orders-v1",
+      "value": {
+        "schema": "apim-data v1",
+        "class": "CONFIDENTIAL",
+        "retentionDays": 30,
+        "masked": 1,
+        "version": "1.0.0",
+        "maskFields": [
+          "email"
+        ]
+      }
+    }
+  ],
+  "apis": [
+    {
+      "proxy": "customer-orders-v1",
+      "design": "dab9e86a-8249-4d69-987e-317ff6105584",
+      "version": "1.0.0",
+      "class": "CONFIDENTIAL",
+      "masked": 1
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (development request)"
+  }
+}
