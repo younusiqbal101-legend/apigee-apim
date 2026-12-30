@@ -50,11 +50,12 @@ function parseProperties(text) {
 /**
  * What a proxy bundle needs from its environment.
  * @param files [{ path, content }] – every file of the bundle (path relative to the apiproxy folder or with it)
- * @returns {{ targetServers: string[], kvms: {name: string, keys: string[], dynamicKeys: boolean}[], propertySets: {name: string, keys: string[]}[] }}
+ * @returns {{ targetServers: string[], kvms: {name: string, keys: string[], dynamicKeys: boolean}[], frameworkKvms: same as kvms, propertySets: {name: string, keys: string[]}[] }}
  */
 function bundleReferences(files) {
   const targetServers = [];
   const kvms = new Map();
+  const frameworkKvms = new Map();
   const props = new Map();
   // property sets shipped inside the bundle (proxy scope) satisfy their own references
   const bundled = new Set(
@@ -78,7 +79,11 @@ function bundleReferences(files) {
       // configuration management: FlowCallouts to sf-config-lookup-v1 read config.input.key of KVM config.input.kvm
       // (a lookup with config.input.required = false may miss its key; a ref instead of a literal cannot be checked)
       for (const m of text.matchAll(/<FlowCallout\b[^>]*>([\s\S]*?)<\/FlowCallout>/g)) {
-        if (!/<SharedFlowBundle>\s*sf-config-lookup-v1\s*<\/SharedFlowBundle>/.test(m[1])) continue;
+        const flow = (/<SharedFlowBundle>\s*([^<\s]+)\s*<\/SharedFlowBundle>/.exec(m[1]) || [])[1];
+        // target response handling: the proxy's rules are the entry tresp.input.key of KVM target-responses
+        const rules = flow === 'sf-target-response-v1' && /<Parameter\s+name="tresp\.input\.key"\s*>([^<]+)<\/Parameter>/.exec(m[1]);
+        if (rules) frameworkKvms.set('target-responses', [...(frameworkKvms.get('target-responses') || []), rules[1].trim()]);
+        if (flow !== 'sf-config-lookup-v1') continue;
         const param = (n) => {
           const p = new RegExp(`<Parameter\\s+name="${n.replace(/\./g, '\\.')}"(\\s+ref="[^"]*")?\\s*(?:\\/>|>([^<]*)<\\/Parameter>)`).exec(m[1]);
           return p ? { ref: !!p[1], value: (p[2] || '').trim() } : undefined;
@@ -105,6 +110,8 @@ function bundleReferences(files) {
   return {
     targetServers: unique(targetServers),
     kvms: [...kvms.values()].map((k) => ({ name: k.name, keys: unique(k.keys), dynamicKeys: k.dynamicKeys })).sort((a, b) => a.name.localeCompare(b.name)),
+    // written by the portal, one file per API (kvms/<env>/framework/<api>/<kvm>.json) – not edited as API configuration
+    ...(frameworkKvms.size ? { frameworkKvms: [...frameworkKvms].map(([name, keys]) => ({ name, keys: unique(keys), dynamicKeys: false })) } : {}),
     propertySets: [...props.values()].map((p) => ({ name: p.name, keys: unique(p.keys) })).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
@@ -126,7 +133,7 @@ function checkCompleteness(refs, repo, folder, platformKvms = DEFAULT_PLATFORM_K
     else if (placeholder(text)) items.push({ kind: 'targetserver', name, file, status: 'PLACEHOLDER', detail: `${file} still contains ${PLACEHOLDER}` });
     else items.push({ kind: 'targetserver', name, file, status: 'OK', detail: '' });
   }
-  for (const k of refs.kvms) {
+  for (const k of [...refs.kvms, ...(refs.frameworkKvms || [])]) {
     if (platformKvms.includes(k.name)) {
       items.push({ kind: 'kvm', name: k.name, file: '', status: 'PLATFORM', detail: 'filled by a platform framework pipeline' });
       continue;
@@ -195,7 +202,7 @@ async function liveCheck(refs, envUrl, token, platformKvms = DEFAULT_PLATFORM_KV
   const missing = [];
   for (const name of refs.targetServers) if (!(await get(`${envUrl}/targetservers/${encodeURIComponent(name)}`))) missing.push({ kind: 'targetserver', name });
   const maps = (await get(`${envUrl}/keyvaluemaps`)) || [];
-  for (const k of refs.kvms) if (!platformKvms.includes(k.name) && !maps.includes(k.name)) missing.push({ kind: 'kvm', name: k.name });
+  for (const k of [...refs.kvms, ...(refs.frameworkKvms || [])]) if (!platformKvms.includes(k.name) && !maps.includes(k.name)) missing.push({ kind: 'kvm', name: k.name });
   const files = ((await get(`${envUrl}/resourcefiles?type=properties`)) || {}).resourceFile || [];
   for (const p of refs.propertySets) if (!files.some((f) => f.name === p.name)) missing.push({ kind: 'propertyset', name: p.name });
   return missing;

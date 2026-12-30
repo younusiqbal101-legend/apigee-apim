@@ -6,6 +6,7 @@
  *   - in the Post-target flow hook (sf-hook-posttarget-v1): request = the request as sent to the backend,
  *     response = the backend response (after the TargetEndpoint PostFlow)
  *   - in the FaultRules of generated TargetEndpoints (backend 5xx, timeout, connection failure): the same messages
+ *   - in sf-target-response-v1 before it raises the backend's error (errorCode is set)
  *   - as a fallback from sf-hook-postproxy-v1 in the proxy fault path (proxies generated before this change):
  *     obs.target.input.scope = "proxyFault" – the backend messages are no longer available there, so the entry holds
  *     the endpoint, status, latency and fault only (no headers, no payloads)
@@ -60,5 +61,7 @@
   entry.payloadLogged = decision.log;
   entry.payloadNote = decision.note;
   entry.dataClass = data.cls;
+  // sf-target-response-v1 decided that the answer is an error: the backend's error code (never its description)
+  entry.errorCode = P.orNull(P.first("tresp.log"));
   context.setVariable("obs.target.message", JSON.stringify(entry));
 })();

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- continueOnError: without the KVM or the proxy's entry tresp-check.js uses its built-in rules (HTTP status 200, 201, 202, 204 =
+     success). Entries are cached for 2 minutes, so a deployed change is used within 2 minutes. -->
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-TrespGetRules" mapIdentifier="target-responses">
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>120</ExpiryTimeInSecs>
+  <Get assignTo="tresp.kvm.rules">
+    <Key><Parameter ref="tresp.input.key"/></Key>
+  </Get>
+</KeyValueMapOperations>

@@ -3,7 +3,8 @@
   F5 Observability: target log entry (apim-target v1, see resources/jsc/obs-target-log.js and obs-payload.js).
   Called by
     - sf-hook-posttarget-v1 (Post-target flow hook): every backend call that returns a response (1xx-4xx in generated proxies)
-    - FC-TargetLogFault in the FaultRules of generated TargetEndpoints: backend 5xx, timeout, connection failure
+    - sf-target-response-v1, when the backend's answer is an error (4xx / 5xx, SOAP Fault, error in the payload), before it raises it
+    - FC-TargetLogFault in the fault rules of generated TargetEndpoints: timeout, connection failure
     - sf-hook-postproxy-v1 with obs.target.input.scope = proxyFault: proxy fault path of older proxies (no messages)
   obs.target.logged makes sure one backend call gives one entry. Every policy continueOnError: logging never breaks a call.
 -->

@@ -25,7 +25,7 @@
 #   proxy        proxies/<name>/apiproxy
 #   sharedflow   sharedflows/<name>/sharedflowbundle
 #   targetserver targetservers/<CONFIG_FOLDER>/<name>.json
-#   kvm          kvms/<CONFIG_FOLDER>/<name>.json
+#   kvm          kvms/<CONFIG_FOLDER>/<name>.json and kvms/<CONFIG_FOLDER>/framework/<api>/<name>.json (one per API)
 #   propertyset  propertysets/<CONFIG_FOLDER>/<name>.properties   (F7: environment property set, non-secret settings)
 #   config       artifact "platform" (F7): applies the items in CONFIG_SCOPE from the files above, or "check" = read-only
 #                report of placeholders and of files that are not live in the environment
@@ -170,9 +170,26 @@ deploy_targetserver() {
   fi
 }
 
+# One KVM can have several files: kvms/<folder>/<name>.json and one per API in kvms/<folder>/framework/ (target-responses,
+# target-auth …). All of them are applied; for a key in both, kvms/<folder>/<name>.json wins.
 deploy_kvm() {
-  local file="kvms/$CONFIG_FOLDER/$ARTIFACT_NAME.json"
-  require_file "$file"
+  local file="kvms/$CONFIG_FOLDER/$ARTIFACT_NAME.json" merged="" f
+  local files=()
+  for f in kvms/"$CONFIG_FOLDER"/framework/*/"$ARTIFACT_NAME".json kvms/"$CONFIG_FOLDER"/framework/*/apps/*/"$ARTIFACT_NAME".json; do
+    [ -e "$f" ] || continue
+    # an API that is not configured yet must not block the others; its own proxy deployment is refused by config_check
+    if grep -q 'CHANGE-ME' "$f"; then echo "skipped $f: it still contains CHANGE-ME"; continue; fi
+    require_file "$f"
+    files+=("$f")
+  done
+  if [ ${#files[@]} -eq 0 ] || [ -e "$file" ]; then require_file "$file"; files+=("$file"); fi
+  if [ ${#files[@]} -gt 1 ] || [ "${files[0]}" != "$file" ]; then
+    jq -es 'all(.[]; .entries | type == "array")' "${files[@]}" >/dev/null || fail "every file of KVM $ARTIFACT_NAME must contain an entries array: ${files[*]}"
+    merged=$(mktemp)
+    jq -s '{name: .[-1].name, encrypted: ([.[].encrypted] | all(. != false)), entries: ([.[].entries[]] | group_by(.name) | map(.[-1]))}' "${files[@]}" > "$merged"
+    echo "KVM $ARTIFACT_NAME from ${#files[@]} file(s): ${files[*]}"
+    file="$merged"
+  fi
   jq -e '.entries | type == "array"' "$file" >/dev/null || fail "$file must contain an entries array"
   local base="$ENV_URL/keyvaluemaps"
   local encrypted
@@ -222,6 +239,7 @@ deploy_kvm() {
       [ -z "$page" ] && break
     done
   fi
+  if [ -n "$merged" ]; then rm -f "$merged"; fi
   echo "KVM $ARTIFACT_NAME in $DEPLOY_ENV: $added added, $updated updated, $removed deleted"
 }
 

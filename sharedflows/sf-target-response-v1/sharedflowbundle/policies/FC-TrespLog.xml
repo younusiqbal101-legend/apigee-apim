@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- F5: raising the error skips the Post-target flow hook, so the target log entry is written here, while the backend's
+     answer is still available. obs.target.logged prevents a second entry. -->
+<FlowCallout continueOnError="true" enabled="true" name="FC-TrespLog">
+  <SharedFlowBundle>sf-target-logging-v1</SharedFlowBundle>
+</FlowCallout>
