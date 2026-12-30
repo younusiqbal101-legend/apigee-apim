@@ -1,0 +1,21 @@
+{
+  "key": "BACKEND.DEFAULT",
+  "version": 1,
+  "messages": {
+    "en": {
+      "reason": "BACKEND_ERROR",
+      "message": "The backend service returned an error."
+    }
+  },
+  "errorCode": "DEFAULT",
+  "errorSystem": "BACKEND",
+  "httpStatusCode": 502,
+  "defaultLanguage": "en",
+  "returnActualCode": false,
+  "returnActualMessage": false,
+  "proxies": [],
+  "tags": [
+    "backend"
+  ],
+  "apimTask": "PLATFORM-SETUP"
+}
