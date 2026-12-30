@@ -61,6 +61,7 @@ const RULES = {
   RESP_SUCCESS_ADDED: { level: 'WARNING', text: 'New success status code (consumers may expect the old one)' },
   RESP_ERROR_ADDED: { level: 'INFO', text: 'Error response documented' },
   RESP_ERROR_REMOVED: { level: 'INFO', text: 'Error response no longer documented' },
+  RESP_ERROR_MODEL: { level: 'WARNING', text: 'Standard error object updated (code, message, reason, APIMsgRefId, timestamp) – a change of the platform for every API' },
   RESP_FIELD_REMOVED: { level: 'BREAKING', text: 'Response field removed' },
   RESP_FIELD_OPTIONAL_NOW: { level: 'BREAKING', text: 'Response field no longer always present' },
   RESP_FIELD_ADDED: { level: 'COMPATIBLE', text: 'Response field added' },
@@ -185,6 +186,18 @@ function compareSchemas(rootA, rootB, A, B, dir, at, add, seen, depth) {
   if (A.items || B.items) walkSchema(rootA, rootB, A.items || {}, B.items || {}, dir, `${at}[]`, add, seen, depth + 1);
 }
 
+/**
+ * The error object used until library 1.1.0 replaced by the current one. The gateway changed it for every API at once, so an
+ * API does not need a new major version for it. Any other change of an error response is compared as usual.
+ */
+const OLD_ERROR = ['code', 'message', 'correlationId'];
+const NEW_ERROR = ['code', 'message', 'reason', 'APIMsgRefId', 'timestamp'];
+function isErrorModelUpdate(a, b) {
+  const pa = Object.keys(a.properties || {});
+  const pb = Object.keys(b.properties || {});
+  return OLD_ERROR.every((k) => pa.includes(k)) && pa.every((k) => OLD_ERROR.includes(k) || k === 'details') && pb.length === NEW_ERROR.length && NEW_ERROR.every((k) => pb.includes(k));
+}
+
 // ------------------------------------------------------------------ operations
 const templ = (p) => p.replace(/\{[^}]+\}/g, '{}');
 
@@ -297,12 +310,18 @@ function diff(older, newer) {
     const ra = na.op.responses || {};
     const rb = nb.op.responses || {};
     const ok = (c) => /^2/.test(c);
+    let errorModel = false;
     for (const c of Object.keys(ra)) if (!(c in rb)) f(ok(c) ? 'RESP_SUCCESS_REMOVED' : 'RESP_ERROR_REMOVED', `responses.${c}`);
     for (const c of Object.keys(rb)) if (!(c in ra)) f(ok(c) ? 'RESP_SUCCESS_ADDED' : 'RESP_ERROR_ADDED', `responses.${c}`);
     for (const c of Object.keys(rb)) {
       if (!(c in ra)) continue;
       const xa = jsonMedia(norm(older, ra[c]).schema.content);
       const xb = jsonMedia(norm(newer, rb[c]).schema.content);
+      if (!ok(c) && xa && xb && isErrorModelUpdate(norm(older, xa.schema || {}).schema, norm(newer, xb.schema || {}).schema)) {
+        if (!errorModel) f('RESP_ERROR_MODEL', 'error responses');
+        errorModel = true;
+        continue;
+      }
       if (xa && xb) walkSchema(older, newer, xa.schema || {}, xb.schema || {}, 'response', `responses.${c} $`, f, seen, 0);
     }
     if (!na.op.deprecated && nb.op.deprecated) f('OP_DEPRECATED');

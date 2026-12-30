@@ -23,8 +23,9 @@
  * Suite = positive tests from the contract's examples and negative tests:
  *   missing auth → 401 · wrong scope → 403 · unknown id → 404 · invalid body → 400 · over-long string → 400 ·
  *   oversized payload → 413 · rate limit → 429 (profile "traffic" only)
- * Contract checks: every answer is validated against the documented response schema; every 4xx / 5xx against the
- * standard error model (code, message, correlationId – error framework).
+ * Contract checks: every success is validated against the documented response schema; every 4xx / 5xx against the
+ * standard error model of this file (code, message, reason, APIMsgRefId, timestamp – error framework), also when the suite
+ * or the contract was written before the error object changed.
  *
  * Results, reports and records hold test ids, status codes and violation paths / rules – NEVER a response body, a
  * field value or a credential. Node 18+, no dependencies.
@@ -57,8 +58,9 @@ const PROFILES = {
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const ERROR_MODEL = {
   type: 'object',
-  required: ['code', 'message', 'correlationId'],
-  properties: { code: { type: 'string' }, message: { type: 'string' }, correlationId: { type: 'string' }, details: { type: 'array' } },
+  required: ['code', 'message', 'reason', 'APIMsgRefId', 'timestamp'],
+  properties: { code: { type: 'string' }, message: { type: 'string' }, reason: { type: 'string' }, APIMsgRefId: { type: 'string' }, timestamp: { type: 'string', format: 'date-time' } },
+  additionalProperties: false,
 };
 const UNKNOWN_UUID = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
 
@@ -491,8 +493,8 @@ async function runSuite(suite, opts = {}) {
         const j = parseJson(res.body);
         if (!j.ok) violations.push({ path: '$', rule: 'json' });
         else {
-          if (schema) violations.push(...validateSchema(schema, j.value, { components: suite.components }).map((v) => ({ ...v, contract: true })));
-          if (errorCheck) violations.push(...validateSchema(suite.errorModel || ERROR_MODEL, j.value, {}).map((v) => ({ ...v, contract: true, errorModel: true })));
+          if (schema && !errorCheck) violations.push(...validateSchema(schema, j.value, { components: suite.components }).map((v) => ({ ...v, contract: true })));
+          if (errorCheck) violations.push(...validateSchema(ERROR_MODEL, j.value, {}).map((v) => ({ ...v, contract: true, errorModel: true })));
         }
       }
     } else if (errorCheck && !res.body) violations.push({ path: '$', rule: 'error body missing', contract: true, errorModel: true });
