@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Customer Orders API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>FC-SecurityRaise</Name><Condition>secbase.result.raise = &quot;true&quot;</Condition></Step>
+      <Step><Name>FC-SecurityGuard</Name><Condition>(secbase.applied != &quot;true&quot;) or (secbase.profile != &quot;partner-mtls-oauth&quot;)</Condition></Step>
+      <Step><Name>FC-SqlInjection</Name></Step>
+      <Step><Name>OAS-ValidateRequest</Name></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="listOrders">
+      <Description>GET /orders</Description>
+      <Request>
+        <Step><Name>AM-Op-listOrders</Name></Step>
+        <Step><Name>FC-Authz-listOrders</Name></Step>
+        <Step><Name>FC-Traffic-listOrders</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/orders") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="listCustomers">
+      <Description>GET /customers</Description>
+      <Request>
+        <Step><Name>AM-Op-listCustomers</Name></Step>
+        <Step><Name>FC-Authz-listCustomers</Name></Step>
+        <Step><Name>FC-Traffic-listCustomers</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/customers") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+      <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name><Condition>errfw.result.source = null</Condition></Step>
+    <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    <Step><Name>AM-TrafficRetryAfter</Name><Condition>traffic.headers.retryAfter != null</Condition></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <Step><Name>FC-sf-hook-postproxy-v1</Name><Condition>obs.logged != &quot;true&quot;</Condition></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/customer-orders/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="listOrders">
+    <Condition>(proxy.pathsuffix MatchesPath "/orders") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>listOrders</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="listCustomers">
+    <Condition>(proxy.pathsuffix MatchesPath "/customers") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>listCustomers</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

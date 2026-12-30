@@ -1,0 +1,260 @@
+info:
+  title: Customer Orders API
+  contact:
+    name: Payments API Team
+    email: payments-api@example.com
+  version: 1.0.0
+  description: Look up customers and their orders for partner channels. Created
+    for portal role testing.
+  x-api-metadata:
+    domain: customer
+    apiName: customer-orders
+    ownerTeam: payments
+    consumerType: PARTNER
+    dataClassification: CONFIDENTIAL
+tags:
+  - name: customers
+    description: Customer operations
+  - name: orders
+    description: Order operations
+paths:
+  /orders:
+    get:
+      tags:
+        - orders
+      summary: List orders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderList"
+              example:
+                items:
+                  - status: CONFIRMED
+                    orderId: ORD-5001
+                    customerId: CUST-1001
+                total: 1
+          description: Page of orders
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Returns a paginated list of orders visible to the calling partner.
+      operationId: listOrders
+  /customers:
+    get:
+      tags:
+        - customers
+      summary: List customers
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerList"
+              example:
+                items:
+                  - customerId: CUST-1001
+                    displayName: Jane Doe
+                total: 1
+          description: Page of customers
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      description: Returns a paginated list of customers visible to the calling partner.
+      operationId: listCustomers
+openapi: 3.0.3
+servers:
+  - url: https://api.example.com/customer-orders/v1
+security:
+  - oauth2:
+      - orders.read
+x-backend:
+  host: customer-orders.internal.example.com
+  name: customer-orders-backend
+  port: 443
+  basePath: /core/customer-orders
+  protocol: https
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                maxLength: 128
+              issue:
+                type: string
+                maxLength: 256
+          maxItems: 50
+        message:
+          type: string
+          maxLength: 512
+        correlationId:
+          type: string
+          maxLength: 64
+      x-standard: api-standards/v1/common.yaml#/components/schemas/Error
+    Order:
+      type: object
+      required:
+        - orderId
+        - customerId
+        - status
+      properties:
+        status:
+          enum:
+            - CREATED
+            - CONFIRMED
+            - SHIPPED
+            - DELIVERED
+            - CANCELLED
+          type: string
+        orderId:
+          type: string
+          maxLength: 32
+        customerId:
+          type: string
+          maxLength: 32
+    Customer:
+      type: object
+      required:
+        - customerId
+        - displayName
+      properties:
+        email:
+          type: string
+          x-pii: true
+          format: email
+          maxLength: 254
+          x-data-term: customer.email
+        customerId:
+          type: string
+          maxLength: 32
+        displayName:
+          type: string
+          maxLength: 120
+    OrderList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+          maxItems: 100
+        total:
+          type: integer
+    CustomerList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+          maxItems: 100
+        total:
+          type: integer
+  responses:
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Forbidden
+      description: Not allowed (scope, permission or certificate)
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/BadRequest
+      description: Invalid request
+    ServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/ServerError
+      description: Unexpected error
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/Unauthorized
+      description: Missing or invalid credentials
+    TooManyRequests:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      x-standard: api-standards/v1/common.yaml#/components/responses/TooManyRequests
+      description: Rate limit exceeded
+  parameters:
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+        minimum: 1
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/limit
+      description: Maximum number of items to return.
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      required: false
+      x-standard: api-standards/v1/common.yaml#/components/parameters/offset
+      description: Number of items to skip.
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          scopes:
+            orders.read: Read customers and orders
+          tokenUrl: https://api.example.com/oauth/v1/token
+x-mtls-required: true

@@ -1,0 +1,10 @@
+{
+  "name": "sqli-protection",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "P.customer-orders-v1",
+      "value": "{\"mode\":\"GENERAL\",\"maxScanKb\":512}"
+    }
+  ]
+}
