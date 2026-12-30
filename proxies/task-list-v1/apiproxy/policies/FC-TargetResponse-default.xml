@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FlowCallout continueOnError="false" enabled="true" name="FC-TargetResponse-default">
+  <SharedFlowBundle>sf-target-response-v1</SharedFlowBundle>
+  <Parameters>
+    <Parameter name="tresp.input.key">task-list-v1</Parameter>
+    <Parameter name="tresp.input.endpoint">default</Parameter>
+  </Parameters>
+</FlowCallout>

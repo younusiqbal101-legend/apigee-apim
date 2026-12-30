@@ -1,0 +1,564 @@
+{
+  "schema": "apim-tests v1",
+  "proxy": "task-list-v1",
+  "basePath": "/task-list/v1",
+  "apiKeyHeader": "x-api-key",
+  "errorModel": {
+    "type": "object",
+    "required": [
+      "code",
+      "message",
+      "reason",
+      "APIMsgRefId",
+      "timestamp"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "APIMsgRefId": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "additionalProperties": false
+  },
+  "components": {
+    "headers": {
+      "XAPIMsgRefId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XAPIMsgRefId",
+        "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+      },
+      "XClientIdentifier": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientIdentifier",
+        "description": "The X-Client-Identifier of the request (left out when the request had none)."
+      },
+      "XClientCorrelationId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientCorrelationId",
+        "description": "The X-Client-CorrelationId of the request (left out when the request had none)."
+      }
+    },
+    "schemas": {
+      "Todo": {
+        "type": "object",
+        "required": [
+          "userId",
+          "id",
+          "title",
+          "completed"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "userId": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "boolean"
+          }
+        },
+        "x-target-schema": true
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "APIMsgRefId",
+          "timestamp"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Error code."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Short reason in capitals, for example NOT_FOUND."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Text that explains the error."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the error (UTC)."
+          },
+          "APIMsgRefId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error",
+        "description": "Standard error object of every 4xx and 5xx response."
+      },
+      "ListTodosResponse": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Todo"
+        },
+        "x-target-schema": true
+      }
+    },
+    "responses": {
+      "Conflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Conflict",
+        "description": "Conflict with the current state of the resource"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      },
+      "UnprocessableEntity": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/UnprocessableEntity",
+        "description": "Business rule violation"
+      }
+    },
+    "parameters": {
+      "clientIdentifier": {
+        "in": "header",
+        "name": "X-Client-Identifier",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "mobile-app",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientIdentifier",
+        "description": "Identifies the calling application or channel, e.g. mobile-app. Returned unchanged in the response."
+      },
+      "clientCorrelationId": {
+        "in": "header",
+        "name": "X-Client-CorrelationId",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "7f3a1c52-0b9e-4d1f-8a57-2c6e9d40b311",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientCorrelationId",
+        "description": "The consumer's own id of this call. Returned unchanged in the response, so the consumer can match the two."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "todos.read": "Read todos"
+            },
+            "tokenUrl": "https://api.company.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials over mutual TLS. Access tokens are bound to the client certificate."
+      }
+    }
+  },
+  "operations": [
+    {
+      "operationId": "listTodos",
+      "method": "GET",
+      "path": "/todos",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG"
+      ],
+      "positive": true,
+      "negative": 2
+    },
+    {
+      "operationId": "getTodo",
+      "method": "GET",
+      "path": "/todos/{id}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    }
+  ],
+  "tests": [
+    {
+      "id": "listTodos.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "listTodos: positive (documented example)",
+      "operationId": "listTodos",
+      "method": "GET",
+      "pathTemplate": "/todos",
+      "path": "/todos",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/ListTodosResponse"
+          }
+        }
+      },
+      "mutating": false
+    },
+    {
+      "id": "listTodos.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "listTodos: missing auth → 401",
+      "operationId": "listTodos",
+      "method": "GET",
+      "pathTemplate": "/todos",
+      "path": "/todos",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listTodos.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "listTodos: wrong scope → 403",
+      "operationId": "listTodos",
+      "method": "GET",
+      "pathTemplate": "/todos",
+      "path": "/todos",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "todos.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getTodo.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getTodo: positive (documented example)",
+      "operationId": "getTodo",
+      "method": "GET",
+      "pathTemplate": "/todos/{id}",
+      "path": "/todos/1",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Todo"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) id – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "getTodo.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getTodo: missing auth → 401",
+      "operationId": "getTodo",
+      "method": "GET",
+      "pathTemplate": "/todos/{id}",
+      "path": "/todos/1",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getTodo.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "getTodo: wrong scope → 403",
+      "operationId": "getTodo",
+      "method": "GET",
+      "pathTemplate": "/todos/{id}",
+      "path": "/todos/1",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "todos.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getTodo.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getTodo: unknown id → 404",
+      "operationId": "getTodo",
+      "method": "GET",
+      "pathTemplate": "/todos/{id}",
+      "path": "/todos/2147483646",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listTodos.RATE_LIMIT",
+      "kind": "RATE_LIMIT",
+      "category": "TRAFFIC",
+      "name": "listTodos: rate limit → 429",
+      "operationId": "listTodos",
+      "method": "GET",
+      "pathTemplate": "/todos",
+      "path": "/todos",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          429
+        ],
+        "errorModel": true
+      },
+      "mutating": false,
+      "maxCalls": 300
+    }
+  ],
+  "hash": "sha256:bca23f216ad639be8174e72769de9d89bf8838d9da6de136036352f5d68c4871"
+}

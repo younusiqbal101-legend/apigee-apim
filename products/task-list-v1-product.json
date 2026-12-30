@@ -1,0 +1,63 @@
+{
+  "name": "task-list-v1-product",
+  "displayName": "Task List API v1",
+  "description": "Task List API",
+  "approvalType": "auto",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "todos.read"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "EXTERNAL"
+    },
+    {
+      "name": "security.profile",
+      "value": "partner-mtls-oauth"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "task-list-v1",
+        "operations": [
+          {
+            "resource": "/todos",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "task-list-v1",
+        "operations": [
+          {
+            "resource": "/todos/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}
