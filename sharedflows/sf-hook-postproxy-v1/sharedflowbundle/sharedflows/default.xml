@@ -4,7 +4,8 @@
   of every proxy in the environment. A failed call does not run the flow hook, so the portal generator also calls this
   shared flow from the DefaultFaultRule of every generated proxy; sf-logging-v1 / sf-analytics-dimensions-v1 mark the
   call (obs.logged / obs.captured), so nothing is logged or captured twice.
-    1. X-Correlation-ID response header
+    1. Response headers: X-Correlation-ID, X-APIMsgRefId (the message id, also in every log entry) and the client's own
+       X-Client-Identifier / X-Client-CorrelationId (only when the request had a valid one)
     2. F5 sf-analytics-dimensions-v1 : DataCapture (tenant, tier, consumer, error code, latency bucket, F4 level)
     3. F5 sf-logging-v1              : one structured JSON log entry per call to Cloud Logging
     4. F5 sf-target-logging-v1       : fault path only – target entry of a backend call that failed in a proxy generated
@@ -15,6 +16,15 @@
   <Step>
     <Name>AM-ObsResponseHeaders</Name>
     <Condition>obs.correlationId != null</Condition>
+  </Step>
+  <Step><Name>AM-MessageReferenceHeader</Name></Step>
+  <Step>
+    <Name>AM-ClientIdentifierHeader</Name>
+    <Condition>obs.client.identifier != null</Condition>
+  </Step>
+  <Step>
+    <Name>AM-ClientCorrelationHeader</Name>
+    <Condition>obs.client.correlationId != null</Condition>
   </Step>
   <Step><Name>FC-AnalyticsDimensions</Name></Step>
   <Step><Name>FC-Logging</Name></Step>
