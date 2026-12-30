@@ -9,11 +9,14 @@
  * Correlation id:
  *   - an inbound X-Correlation-ID of 1–64 characters [A-Za-z0-9._:-] (starting with a letter or digit) is reused
  *   - otherwise a new one is generated (the trace id), so log searches never see injected or oversized values
- * Both are sent to the backend (request headers). The response header X-Correlation-ID is set by sf-hook-postproxy-v1.
+ * Client headers (standard headers of every API, design guideline 4.3):
+ *   - X-Client-Identifier and X-Client-CorrelationId are kept when they follow the same rule as the correlation id; the
+ *     response returns them unchanged (sf-hook-postproxy-v1). Other values are removed: never passed on, never returned.
+ * Trace context and ids are sent to the backend (request headers). The response header X-Correlation-ID is set by sf-hook-postproxy-v1.
  *
  * OUTPUT variables: obs.correlationId, obs.correlation.inbound, obs.correlation.replaced,
  *                   obs.trace.traceId, obs.trace.parentId, obs.trace.spanId, obs.trace.flags, obs.trace.inbound,
- *                   obs.trace.invalidInbound
+ *                   obs.trace.invalidInbound, obs.client.identifier, obs.client.correlationId (only when valid)
  */
 (function () {
   "use strict";
@@ -61,4 +64,13 @@
   context.setVariable("obs.correlation.inbound", String(reuse));
   context.setVariable("obs.correlation.replaced", String(inCorrelation !== "" && !reuse));
   context.setVariable("request.header.X-Correlation-ID", correlationId);
+
+  function clientHeader(header, variable) {
+    var value = str("request.header." + header);
+    if (value === "") return;
+    if (CORRELATION.test(value)) context.setVariable(variable, value);
+    else context.removeVariable("request.header." + header);
+  }
+  clientHeader("X-Client-Identifier", "obs.client.identifier");
+  clientHeader("X-Client-CorrelationId", "obs.client.correlationId");
 })();
