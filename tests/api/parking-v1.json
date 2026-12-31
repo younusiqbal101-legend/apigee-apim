@@ -1,0 +1,588 @@
+{
+  "schema": "apim-tests v1",
+  "proxy": "parking-v1",
+  "basePath": "/parking/v1",
+  "apiKeyHeader": "x-api-key",
+  "errorModel": {
+    "type": "object",
+    "required": [
+      "code",
+      "message",
+      "reason",
+      "APIMsgRefId",
+      "timestamp"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "APIMsgRefId": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "additionalProperties": false
+  },
+  "components": {
+    "headers": {
+      "XAPIMsgRefId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XAPIMsgRefId",
+        "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+      },
+      "XClientIdentifier": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientIdentifier",
+        "description": "The X-Client-Identifier of the request (left out when the request had none)."
+      },
+      "XClientCorrelationId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientCorrelationId",
+        "description": "The X-Client-CorrelationId of the request (left out when the request had none)."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "APIMsgRefId",
+          "timestamp"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Error code."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Short reason in capitals, for example NOT_FOUND."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Text that explains the error."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the error (UTC)."
+          },
+          "APIMsgRefId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error",
+        "description": "Standard error object of every 4xx and 5xx response."
+      },
+      "Parking": {
+        "type": "object",
+        "required": [
+          "parkingId",
+          "resourceCode",
+          "parkingDate",
+          "quantity",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "CONFIRMED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parkingId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "parkingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      },
+      "ParkingCreate": {
+        "type": "object",
+        "required": [
+          "resourceCode",
+          "parkingDate",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parkingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "resourceCode": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      }
+    },
+    "parameters": {
+      "idempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/idempotencyKey",
+        "description": "Unique key so that a retried request is not processed twice."
+      },
+      "clientIdentifier": {
+        "in": "header",
+        "name": "X-Client-Identifier",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "mobile-app",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientIdentifier",
+        "description": "Identifies the calling application or channel, e.g. mobile-app. Returned unchanged in the response."
+      },
+      "clientCorrelationId": {
+        "in": "header",
+        "name": "X-Client-CorrelationId",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "7f3a1c52-0b9e-4d1f-8a57-2c6e9d40b311",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientCorrelationId",
+        "description": "The consumer's own id of this call. Returned unchanged in the response, so the consumer can match the two."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "parking.read": "Read parkings",
+              "parking.write": "Create parkings"
+            },
+            "tokenUrl": "https://api.example.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials for internal systems."
+      }
+    }
+  },
+  "operations": [
+    {
+      "operationId": "createParking",
+      "method": "POST",
+      "path": "/parkings",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 4
+    },
+    {
+      "operationId": "getParking",
+      "method": "GET",
+      "path": "/parkings/{parkingId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 2
+    }
+  ],
+  "tests": [
+    {
+      "id": "createParking.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createParking: positive (documented example)",
+      "operationId": "createParking",
+      "method": "POST",
+      "pathTemplate": "/parkings",
+      "path": "/parkings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "parkingDate": "2027-01-15",
+        "resourceCode": "SLOT-101"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Parking"
+          }
+        }
+      },
+      "mutating": true
+    },
+    {
+      "id": "createParking.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createParking: missing auth → 401",
+      "operationId": "createParking",
+      "method": "POST",
+      "pathTemplate": "/parkings",
+      "path": "/parkings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "parkingDate": "2027-01-15",
+        "resourceCode": "SLOT-101"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createParking.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createParking: invalid body → 400",
+      "operationId": "createParking",
+      "method": "POST",
+      "pathTemplate": "/parkings",
+      "path": "/parkings",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createParking.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createParking: over-long string → 400",
+      "operationId": "createParking",
+      "method": "POST",
+      "pathTemplate": "/parkings",
+      "path": "/parkings",
+      "query": {},
+      "headers": {},
+      "body": {
+        "quantity": 2,
+        "parkingDate": "2027-01-15",
+        "resourceCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "field": "resourceCode",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createParking.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createParking: oversized payload → 413",
+      "operationId": "createParking",
+      "method": "POST",
+      "pathTemplate": "/parkings",
+      "path": "/parkings",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getParking.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getParking: positive (documented example)",
+      "operationId": "getParking",
+      "method": "GET",
+      "pathTemplate": "/parkings/{parkingId}",
+      "path": "/parkings/PRK-10001",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Parking"
+          }
+        }
+      },
+      "mutating": false
+    },
+    {
+      "id": "getParking.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getParking: missing auth → 401",
+      "operationId": "getParking",
+      "method": "GET",
+      "pathTemplate": "/parkings/{parkingId}",
+      "path": "/parkings/PRK-10001",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getParking.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getParking: unknown id → 404",
+      "operationId": "getParking",
+      "method": "GET",
+      "pathTemplate": "/parkings/{parkingId}",
+      "path": "/parkings/PRK-99999",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getParking.RATE_LIMIT",
+      "kind": "RATE_LIMIT",
+      "category": "TRAFFIC",
+      "name": "getParking: rate limit → 429",
+      "operationId": "getParking",
+      "method": "GET",
+      "pathTemplate": "/parkings/{parkingId}",
+      "path": "/parkings/PRK-10001",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          429
+        ],
+        "errorModel": true
+      },
+      "mutating": false,
+      "maxCalls": 300
+    }
+  ],
+  "hash": "sha256:cfb77f7819209e8d0686928d26f6e57e00cf00e45806ede08c26ec89ba561c37"
+}

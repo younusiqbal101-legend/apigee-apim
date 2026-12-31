@@ -1,0 +1,10 @@
+{
+  "name": "target-responses",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "parking-v1",
+      "value": "{\"default\":{\"format\":\"JSON\",\"success\":[200,201,202,204],\"system\":\"BACKEND\",\"errorStatus\":502}}"
+    }
+  ]
+}

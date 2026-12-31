@@ -1,0 +1,61 @@
+{
+  "name": "parking-v1-product",
+  "displayName": "Parking API v1",
+  "description": "Parking API",
+  "approvalType": "manual",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "internal"
+    },
+    {
+      "name": "consumerType",
+      "value": "INTERNAL"
+    },
+    {
+      "name": "security.profile",
+      "value": "internal-apikey"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "parking-v1",
+        "operations": [
+          {
+            "resource": "/parkings",
+            "methods": [
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      },
+      {
+        "apiSource": "parking-v1",
+        "operations": [
+          {
+            "resource": "/parkings/*",
+            "methods": [
+              "GET"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "minute"
+        }
+      }
+    ]
+  }
+}
