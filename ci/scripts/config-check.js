@@ -7,7 +7,7 @@
  * environment: as a file in the config folder (without CHANGE-ME placeholders) and, when TOKEN and ENV_URL are set,
  * live in Apigee. A missing one would only show up as a runtime error after the deployment.
  *
- * Used by ci/scripts/apigee-deploy.sh (manual -prod / -branch releases) and by the API Developer Portal
+ * Used by ci/scripts/apigee-deploy.sh (manual release-prod / release-nonprod releases) and by the API Developer Portal
  * (services/portal-api/src/modules/config/config.references.ts loads this file), so the rules exist once.
  *
  * Usage:  node ci/scripts/config-check.js --bundle proxies/<name>/apiproxy --folder <config folder> [--platform-kvms a,b]

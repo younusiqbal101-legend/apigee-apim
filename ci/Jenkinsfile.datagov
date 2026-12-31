@@ -1,6 +1,6 @@
 // Data governance pipeline (F3, run by the API Developer Portal for non-production environments).
-// Job name: apigee-datagov-platform (one job for the whole platform; production: apigee-datagov-platform-prod,
-// any branch to a non-prod environment: apigee-datagov-platform-branch, both Jenkinsfile.release-*).
+// Job name: apigee-datagov-platform (one job for the whole platform; production: release-prod/apigee-datagov-platform,
+// any branch to a non-prod environment: release-nonprod/apigee-datagov-platform, both Jenkinsfile.release-*).
 // Reads DATA_FILE from the latest commit of BRANCH (ci/scripts/apigee-deploy.sh, kind "datagov"):
 //   data/environments/<env>.json              REPLACES the environment's debug mask (baseline + every API's masked fields)
 //                                              and writes KVM data-governance A.<proxy>; A.* keys not in the file are deleted
@@ -24,7 +24,7 @@ pipeline {
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (!target) error 'APIGEE_ENV is required'
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error 'Production is applied only by apigee-datagov-platform-prod from the default branch'
+            error 'Production is applied only by release-prod/apigee-datagov-platform from the default branch'
           }
           currentBuild.description = "datagov ${params.DATA_FILE ?: 'environment'} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
         }

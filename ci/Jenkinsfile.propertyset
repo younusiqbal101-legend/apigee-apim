@@ -1,6 +1,6 @@
 // Creates or updates an Apigee X environment property set from propertysets/<env>/<name>.properties (F7).
 // Job name: apigee-propertyset-<name> (run by the API Developer Portal for the dev environment).
-// Production: apigee-propertyset-<name>-prod; any branch to a non-prod environment: apigee-propertyset-<name>-branch.
+// Production: release-prod/apigee-propertyset-<name>; any branch to a non-prod environment: release-nonprod/apigee-propertyset-<name>.
 // Parameters: BRANCH, ARTIFACT_NAME, ARTIFACT_PATH, APIGEE_ENV, APIGEE_ORG
 // Only non-secret settings: a key that looks like a secret fails the build (ci/scripts/apigee-deploy.sh).
 pipeline {
@@ -14,7 +14,7 @@ pipeline {
           def target = (params.APIGEE_ENV ?: '').trim()
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error "Production is applied only by apigee-propertyset-${params.ARTIFACT_NAME}-prod from the default branch"
+            error "Production is applied only by release-prod/apigee-propertyset-${params.ARTIFACT_NAME} from the default branch"
           }
         }
         withCredentials([file(credentialsId: 'apigee-deployer-sa', variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {

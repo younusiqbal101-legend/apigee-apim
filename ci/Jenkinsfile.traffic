@@ -2,7 +2,7 @@
 // Job name: apigee-traffic-<set>, e.g. apigee-traffic-consumer-partner-inc-orders, apigee-traffic-proxy-orders-v1,
 //           apigee-traffic-product-orders-v1-product, apigee-traffic-task-apim-1234, apigee-traffic-all (full export)
 // Reads traffic/sets/<set>.json from the latest commit of BRANCH and writes C.<client_id> / X.<proxy> into the environment
-// KVM traffic-limits (ci/scripts/apigee-deploy.sh, kind "traffic"). Production uses apigee-traffic-<set>-prod (Jenkinsfile.release-prod).
+// KVM traffic-limits (ci/scripts/apigee-deploy.sh, kind "traffic"). Production uses release-prod/apigee-traffic-<set> (Jenkinsfile.release-prod).
 // Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= set name)
 pipeline {
   agent { label 'apigee' }
@@ -19,7 +19,7 @@ pipeline {
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (!target) error 'APIGEE_ENV is required'
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error "Production is deployed only by apigee-traffic-${params.ARTIFACT_NAME}-prod from the default branch"
+            error "Production is deployed only by release-prod/apigee-traffic-${params.ARTIFACT_NAME} from the default branch"
           }
           currentBuild.description = "traffic ${params.ARTIFACT_NAME} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
         }

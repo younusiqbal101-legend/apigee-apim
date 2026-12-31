@@ -3,7 +3,7 @@
 // request is approved (Releases → API → Request promotion); it can be run by hand with the same parameters.
 //  - Nothing is rebuilt: REVISION is the revision that was tested in the previous environment of the promotion path.
 //  - Proxies are checked against the target environment's configuration first (F7, ci/scripts/config-check.js).
-//  - Production is refused: production is released by apigee-<kind>-<name>-prod from the default branch with approval.
+//  - Production is refused: production is released by release-prod/apigee-<kind>-<name> from the default branch with approval.
 // Parameters: BRANCH (scripts and smoke tests; the base branch), ARTIFACT_KIND (proxy|sharedflow), ARTIFACT_NAME, REVISION,
 //             APIGEE_ENV (target), APIGEE_ORG, PROXY_SERVICE_ACCOUNT, REQUEST_ID (portal request, for the build description)
 // Agent requirements: git, gcloud, jq, unzip, curl, node 18+
@@ -22,7 +22,7 @@ pipeline {
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (!target) error 'APIGEE_ENV is required'
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error 'Promotion to production is done by apigee-<kind>-<name>-prod from the default branch (with approval), not by this job'
+            error 'Promotion to production is done by release-prod/apigee-<kind>-<name> from the default branch (with approval), not by this job'
           }
           if (!(params.REVISION ?: '').trim().isInteger()) error 'REVISION must be a revision number'
           currentBuild.description = "promote ${params.ARTIFACT_KIND} ${params.ARTIFACT_NAME} r${params.REVISION} -> ${target}" + (params.REQUEST_ID ? " (${params.REQUEST_ID})" : '')

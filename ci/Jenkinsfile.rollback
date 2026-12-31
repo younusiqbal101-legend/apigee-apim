@@ -1,10 +1,11 @@
 // ROLLBACK to an earlier revision (F8). Nothing is rebuilt: the revision already exists in the org.
 // Two jobs use this file:
-//   apigee-rollback-platform        non-production; run by the API Developer Portal (Releases → API → Roll back)
-//   apigee-rollback-platform-prod   PRODUCTION; started by hand only (the portal shows the parameters), approval step,
-//                                   uses the production settings (Jenkins global properties, as the -prod release jobs):
-//                                   APIGEE_PROD_ENV (required), APIGEE_PROD_ORG, APIGEE_PROD_CREDENTIALS_ID,
-//                                   APIGEE_PROD_PROXY_SERVICE_ACCOUNT, APIGEE_PROD_APPROVERS
+//   deploy-portal/apigee-rollback-platform   non-production; run by the API Developer Portal (Releases → API → Roll back)
+//   release-prod/apigee-rollback-platform    PRODUCTION; started by hand only (the portal shows the parameters), approval
+//                                            step, uses the production settings (Jenkins global properties, as the release
+//                                            jobs in release-prod): APIGEE_PROD_ENV (required), APIGEE_PROD_ORG,
+//                                            APIGEE_PROD_CREDENTIALS_ID, APIGEE_PROD_PROXY_SERVICE_ACCOUNT, APIGEE_PROD_APPROVERS
+// Only the production job has the parameter CHANGE_TICKET: that is how the pipeline knows it is a production rollback.
 // Parameters: ARTIFACT_KIND (proxy|sharedflow), ARTIFACT_NAME, REVISION, APIGEE_ORG, PROXY_SERVICE_ACCOUNT,
 //             APIGEE_ENV (non-production job only), CHANGE_TICKET (production job), REQUEST_ID (portal request)
 // Proxies are checked against the environment's configuration first (F7). Smoke test afterwards when present.
@@ -21,7 +22,7 @@ pipeline {
           checkout scm
           if (!(params.REVISION ?: '').trim().isInteger()) error 'REVISION must be a revision number'
           if (!(params.ARTIFACT_KIND in ['proxy', 'sharedflow'])) error 'ARTIFACT_KIND must be proxy or sharedflow'
-          env.PRODUCTION = env.JOB_BASE_NAME.endsWith('-prod') ? 'true' : 'false'
+          env.PRODUCTION = params.CHANGE_TICKET != null ? 'true' : 'false'  // a parameter the job does not have is null
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (env.PRODUCTION == 'true') {
             if (!prodEnv) error 'The production environment is not configured yet: set the Jenkins global property APIGEE_PROD_ENV'
@@ -36,7 +37,7 @@ pipeline {
             def target = (params.APIGEE_ENV ?: '').trim()
             if (!target) error 'APIGEE_ENV is required'
             if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-              error 'Production rollbacks run in apigee-rollback-platform-prod (approval step)'
+              error 'Production rollbacks run in release-prod/apigee-rollback-platform (approval step)'
             }
             env.DEPLOY_ENV = target
             env.DEPLOY_ORG = params.APIGEE_ORG
