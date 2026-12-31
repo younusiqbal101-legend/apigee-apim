@@ -1,0 +1,12 @@
+{
+  "appName": "parking-test-app",
+  "kind": "DEVELOPER",
+  "owner": "tester@example.com",
+  "consumerName": "parking-test-team",
+  "apiProducts": [
+    "parking-v1-product"
+  ],
+  "attributes": {
+    "consumerType": "INTERNAL"
+  }
+}

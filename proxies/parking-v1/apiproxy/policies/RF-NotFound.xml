@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RaiseFault continueOnError="false" enabled="true" name="RF-NotFound">
+  <FaultResponse>
+    <AssignVariable>
+      <Name>apierror.timeFormat</Name>
+      <Value>yyyy-MM-dd'T'HH:mm:ss.SSS'Z'</Value>
+    </AssignVariable>
+    <Set>
+      <StatusCode>404</StatusCode>
+      <ReasonPhrase>Not Found</ReasonPhrase>
+      <Payload contentType="application/json">{"code":"RESOURCE_NOT_FOUND","message":"No resource matches {request.verb} {proxy.pathsuffix}","reason":"NOT_FOUND","APIMsgRefId":"{messageid}","timestamp":"{timeFormatUTCMs(apierror.timeFormat,system.timestamp)}"}</Payload>
+    </Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>

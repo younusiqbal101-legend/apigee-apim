@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="true" enabled="true" name="AM-Op-getParking">
+  <AssignVariable>
+    <Name>obs.input.operation</Name>
+    <Value>getParking</Value>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>obs.input.pathTemplate</Name>
+    <Value>/parkings/{parkingId}</Value>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>
