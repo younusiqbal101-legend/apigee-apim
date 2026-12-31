@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-Error-Default">
+  <AssignVariable>
+    <Name>apierror.timeFormat</Name>
+    <Value>yyyy-MM-dd'T'HH:mm:ss.SSS'Z'</Value>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>apierror.code</Name>
+    <Value>GATEWAY_ERROR</Value>
+    <Ref>fault.name</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>apierror.message</Name>
+    <Value>Request could not be processed</Value>
+    <Ref>error.message</Ref>
+  </AssignVariable>
+  <Set>
+    <Headers><Header name="X-Correlation-ID">{request.header.X-Correlation-ID}</Header></Headers>
+    <Payload contentType="application/json">{"code":"{apierror.code}","message":"{escapeJSON(apierror.message)}","reason":"GATEWAY_ERROR","APIMsgRefId":"{messageid}","timestamp":"{timeFormatUTCMs(apierror.timeFormat,system.timestamp)}"}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>
