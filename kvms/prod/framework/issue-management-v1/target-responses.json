@@ -1,0 +1,10 @@
+{
+  "name": "target-responses",
+  "encrypted": true,
+  "entries": [
+    {
+      "name": "issue-management-v1",
+      "value": "{\"default\":{\"format\":\"JSON\",\"success\":[200,201,202,204],\"system\":\"SDF\",\"errorStatus\":502}}"
+    }
+  ]
+}

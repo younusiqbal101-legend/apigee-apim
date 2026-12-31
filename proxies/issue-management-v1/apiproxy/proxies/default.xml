@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <Description>Issue Management API</Description>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>AM-CorrelationId</Name></Step>
+      <Step><Name>FC-SecurityRaise</Name><Condition>secbase.result.raise = &quot;true&quot;</Condition></Step>
+      <Step><Name>FC-SecurityGuard</Name><Condition>(secbase.applied != &quot;true&quot;) or (secbase.profile != &quot;partner-mtls-oauth&quot;)</Condition></Step>
+      <Step><Name>FC-SqlInjection</Name></Step>
+      <Step><Name>AM-RemoveAuthHeaders</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="getIssue">
+      <Description>GET /issues/{issueId}</Description>
+      <Request>
+        <Step><Name>AM-Op-getIssue</Name></Step>
+        <Step><Name>FC-Authz-getIssue</Name></Step>
+        <Step><Name>FC-Traffic-getIssue</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/issues/*") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="updateIssue">
+      <Description>PATCH /issues/{issueId}</Description>
+      <Request>
+        <Step><Name>AM-Op-updateIssue</Name></Step>
+        <Step><Name>FC-Authz-updateIssue</Name></Step>
+        <Step><Name>FC-Traffic-updateIssue</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/issues/*") and (request.verb = "PATCH")</Condition>
+    </Flow>
+    <Flow name="listIssues">
+      <Description>GET /issues</Description>
+      <Request>
+        <Step><Name>AM-Op-listIssues</Name></Step>
+        <Step><Name>FC-Authz-listIssues</Name></Step>
+        <Step><Name>FC-Traffic-listIssues</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/issues") and (request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="createIssue">
+      <Description>POST /issues</Description>
+      <Request>
+        <Step><Name>AM-Op-createIssue</Name></Step>
+        <Step><Name>FC-Authz-createIssue</Name></Step>
+        <Step><Name>FC-Traffic-createIssue</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>(proxy.pathsuffix MatchesPath "/issues") and (request.verb = "POST")</Condition>
+    </Flow>
+    <Flow name="NotFound">
+      <Description>Catch-all for undefined resources</Description>
+      <Request>
+        <Step><Name>RF-NotFound</Name></Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb != "OPTIONS"</Condition>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step><Name>AM-SecurityHeaders</Name></Step>
+      <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    </Response>
+  </PostFlow>
+  <DefaultFaultRule name="default-fault">
+    <Step><Name>AM-Error-Default</Name><Condition>errfw.result.source = null</Condition></Step>
+    <Step><Name>AM-TrafficRateLimitHeaders</Name><Condition>traffic.headers.limit != null</Condition></Step>
+    <Step><Name>AM-TrafficRetryAfter</Name><Condition>traffic.headers.retryAfter != null</Condition></Step>
+    <Step><Name>AM-SecurityHeaders</Name></Step>
+    <Step><Name>FC-sf-hook-postproxy-v1</Name><Condition>obs.logged != &quot;true&quot;</Condition></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/issue-management/v1</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="getIssue">
+    <Condition>(proxy.pathsuffix MatchesPath "/issues/*") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>getIssue</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="updateIssue">
+    <Condition>(proxy.pathsuffix MatchesPath "/issues/*") and (request.verb = "PATCH")</Condition>
+    <TargetEndpoint>updateIssue</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="listIssues">
+    <Condition>(proxy.pathsuffix MatchesPath "/issues") and (request.verb = "GET")</Condition>
+    <TargetEndpoint>listIssues</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="createIssue">
+    <Condition>(proxy.pathsuffix MatchesPath "/issues") and (request.verb = "POST")</Condition>
+    <TargetEndpoint>createIssue</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

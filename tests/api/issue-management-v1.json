@@ -1,0 +1,2532 @@
+{
+  "schema": "apim-tests v1",
+  "proxy": "issue-management-v1",
+  "basePath": "/issue-management/v1",
+  "apiKeyHeader": "x-api-key",
+  "errorModel": {
+    "type": "object",
+    "required": [
+      "code",
+      "message",
+      "reason",
+      "APIMsgRefId",
+      "timestamp"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "APIMsgRefId": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "additionalProperties": false
+  },
+  "components": {
+    "headers": {
+      "XAPIMsgRefId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XAPIMsgRefId",
+        "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+      },
+      "XClientIdentifier": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientIdentifier",
+        "description": "The X-Client-Identifier of the request (left out when the request had none)."
+      },
+      "XClientCorrelationId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientCorrelationId",
+        "description": "The X-Client-CorrelationId of the request (left out when the request had none)."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "APIMsgRefId",
+          "timestamp"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Error code."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Short reason in capitals, for example NOT_FOUND."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Text that explains the error."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the error (UTC)."
+          },
+          "APIMsgRefId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error",
+        "description": "Standard error object of every 4xx and 5xx response."
+      },
+      "Issue": {
+        "type": "object",
+        "required": [
+          "issueId",
+          "title",
+          "type",
+          "status",
+          "priority",
+          "reporterId",
+          "createdAt"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/IssueType"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatu"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "issueId": {
+            "type": "string",
+            "readOnly": true,
+            "maxLength": 32
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "reporterId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "commentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          }
+        }
+      },
+      "Label": {
+        "type": "object",
+        "required": [
+          "labelCode",
+          "name",
+          "active",
+          "createdAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 7
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "labelCode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "required": [
+          "commentId",
+          "issueId",
+          "authorId",
+          "body",
+          "visibility",
+          "createdAt"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "edited": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "issueId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "commentId": {
+            "type": "string",
+            "readOnly": true,
+            "maxLength": 32
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        }
+      },
+      "IssueList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueType": {
+        "enum": [
+          "INCIDENT",
+          "DEFECT",
+          "SERVICE_REQUEST",
+          "CHANGE",
+          "TASK"
+        ],
+        "type": "string"
+      },
+      "LabelCode": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "maxItems": 20
+      },
+      "LabelList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Label"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueStatu": {
+        "enum": [
+          "OPEN",
+          "IN_PROGRESS",
+          "ON_HOLD",
+          "RESOLVED",
+          "CLOSED"
+        ],
+        "type": "string"
+      },
+      "CommentList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueCreate": {
+        "type": "object",
+        "required": [
+          "title",
+          "type",
+          "priority",
+          "reporterId"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/IssueType"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "User id of the assignee"
+          },
+          "reporterId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "User id of the reporter"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      },
+      "IssueUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatu"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Required when status becomes RESOLVED"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "LabelCreate": {
+        "type": "object",
+        "required": [
+          "labelCode",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "maxLength": 7,
+            "description": "Hex colour, e.g. #1F4FBF"
+          },
+          "labelCode": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "maxLength": 40,
+            "description": "Lower-case code, unique"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "LabelUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "maxLength": 7
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "CommentCreate": {
+        "type": "object",
+        "required": [
+          "authorId",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        }
+      },
+      "CommentUpdate": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "IssuePriority": {
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ],
+        "type": "string"
+      },
+      "CommentVisibility": {
+        "enum": [
+          "INTERNAL",
+          "PUBLIC"
+        ],
+        "type": "string"
+      }
+    },
+    "responses": {
+      "Conflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Conflict",
+        "description": "Conflict with the current state of the resource"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      },
+      "UnprocessableEntity": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/UnprocessableEntity",
+        "description": "Business rule violation"
+      }
+    },
+    "parameters": {
+      "clientIdentifier": {
+        "in": "header",
+        "name": "X-Client-Identifier",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "mobile-app",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientIdentifier",
+        "description": "Identifies the calling application or channel, e.g. mobile-app. Returned unchanged in the response."
+      },
+      "clientCorrelationId": {
+        "in": "header",
+        "name": "X-Client-CorrelationId",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "7f3a1c52-0b9e-4d1f-8a57-2c6e9d40b311",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientCorrelationId",
+        "description": "The consumer's own id of this call. Returned unchanged in the response, so the consumer can match the two."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "issues.read": "Read issues",
+              "labels.read": "Read labels",
+              "issues.write": "Create and change issues",
+              "labels.write": "Create and change labels"
+            },
+            "tokenUrl": "https://api.company.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials over mutual TLS. Access tokens are bound to the client certificate."
+      }
+    }
+  },
+  "operations": [
+    {
+      "operationId": "listIssues",
+      "method": "GET",
+      "path": "/issues",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG"
+      ],
+      "positive": true,
+      "negative": 2
+    },
+    {
+      "operationId": "createIssue",
+      "method": "POST",
+      "path": "/issues",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 5
+    },
+    {
+      "operationId": "listLabels",
+      "method": "GET",
+      "path": "/labels",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG"
+      ],
+      "positive": true,
+      "negative": 2
+    },
+    {
+      "operationId": "createLabel",
+      "method": "POST",
+      "path": "/labels",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 5
+    },
+    {
+      "operationId": "getIssue",
+      "method": "GET",
+      "path": "/issues/{issueId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    },
+    {
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "path": "/issues/{issueId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 6
+    },
+    {
+      "operationId": "getLabel",
+      "method": "GET",
+      "path": "/labels/{labelCode}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    },
+    {
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "path": "/labels/{labelCode}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 6
+    },
+    {
+      "operationId": "listIssueComments",
+      "method": "GET",
+      "path": "/issues/{issueId}/comments",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    },
+    {
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "path": "/issues/{issueId}/comments",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 5
+    },
+    {
+      "operationId": "getIssueComment",
+      "method": "GET",
+      "path": "/issues/{issueId}/comments/{commentId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND"
+      ],
+      "positive": true,
+      "negative": 3
+    },
+    {
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "path": "/issues/{issueId}/comments/{commentId}",
+      "kinds": [
+        "POSITIVE",
+        "AUTH_MISSING",
+        "SCOPE_WRONG",
+        "NOT_FOUND",
+        "BODY_INVALID",
+        "STRING_TOO_LONG",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "positive": true,
+      "negative": 6
+    }
+  ],
+  "tests": [
+    {
+      "id": "listIssues.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "listIssues: positive (documented example)",
+      "operationId": "listIssues",
+      "method": "GET",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/IssueList"
+          }
+        }
+      },
+      "mutating": false
+    },
+    {
+      "id": "listIssues.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "listIssues: missing auth → 401",
+      "operationId": "listIssues",
+      "method": "GET",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listIssues.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "listIssues: wrong scope → 403",
+      "operationId": "listIssues",
+      "method": "GET",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.read",
+        "issues.write",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createIssue.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createIssue: positive (documented example)",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "body": {
+        "type": "INCIDENT",
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "reporterId": "ITE-1001",
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        }
+      },
+      "mutating": true
+    },
+    {
+      "id": "createIssue.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createIssue: missing auth → 401",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "body": {
+        "type": "INCIDENT",
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "reporterId": "ITE-1001",
+        "description": "sample-description"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssue.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "createIssue: wrong scope → 403",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "body": {
+        "type": "INCIDENT",
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "reporterId": "ITE-1001",
+        "description": "sample-description"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.write",
+        "issues.read",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createIssue.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createIssue: invalid body → 400",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssue.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createIssue: over-long string → 400",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "body": {
+        "type": "INCIDENT",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "labels": [
+          "sample-labels"
+        ],
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "reporterId": "ITE-1001",
+        "description": "sample-description"
+      },
+      "field": "title",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssue.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createIssue: oversized payload → 413",
+      "operationId": "createIssue",
+      "method": "POST",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listLabels.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "listLabels: positive (documented example)",
+      "operationId": "listLabels",
+      "method": "GET",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/LabelList"
+          }
+        }
+      },
+      "mutating": false
+    },
+    {
+      "id": "listLabels.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "listLabels: missing auth → 401",
+      "operationId": "listLabels",
+      "method": "GET",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listLabels.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "listLabels: wrong scope → 403",
+      "operationId": "listLabels",
+      "method": "GET",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "labels.read",
+        "issues.read",
+        "issues.write",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createLabel.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createLabel: positive (documented example)",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "labelCode": "sample-label-code",
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Label"
+          }
+        }
+      },
+      "mutating": true
+    },
+    {
+      "id": "createLabel.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createLabel: missing auth → 401",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "labelCode": "sample-label-code",
+        "description": "sample-description"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createLabel.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "createLabel: wrong scope → 403",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "labelCode": "sample-label-code",
+        "description": "sample-description"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "labels.write",
+        "issues.read",
+        "issues.write",
+        "labels.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createLabel.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createLabel: invalid body → 400",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createLabel.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createLabel: over-long string → 400",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "color": "sample-",
+        "labelCode": "sample-label-code",
+        "description": "sample-description"
+      },
+      "field": "name",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createLabel.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createLabel: oversized payload → 413",
+      "operationId": "createLabel",
+      "method": "POST",
+      "pathTemplate": "/labels",
+      "path": "/labels",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getIssue.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getIssue: positive (documented example)",
+      "operationId": "getIssue",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "getIssue.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getIssue: missing auth → 401",
+      "operationId": "getIssue",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getIssue.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "getIssue: wrong scope → 403",
+      "operationId": "getIssue",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.read",
+        "issues.write",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getIssue.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getIssue: unknown id → 404",
+      "operationId": "getIssue",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/zzz",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssue.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "updateIssue: positive (documented example)",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "status": "OPEN",
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "resolution": "sample-resolution",
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId – add one to the contract",
+      "mutating": true
+    },
+    {
+      "id": "updateIssue.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "updateIssue: missing auth → 401",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "status": "OPEN",
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "resolution": "sample-resolution",
+        "description": "sample-description"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssue.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "updateIssue: wrong scope → 403",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "status": "OPEN",
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "resolution": "sample-resolution",
+        "description": "sample-description"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.write",
+        "issues.read",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "updateIssue.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "updateIssue: unknown id → 404",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/zzz",
+      "query": {},
+      "headers": {},
+      "body": {
+        "title": "sample-title",
+        "labels": [
+          "sample-labels"
+        ],
+        "status": "OPEN",
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "resolution": "sample-resolution",
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": true
+    },
+    {
+      "id": "updateIssue.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "updateIssue: invalid body → 400",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "body": [],
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssue.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "updateIssue: over-long string → 400",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "labels": [
+          "sample-labels"
+        ],
+        "status": "OPEN",
+        "dueDate": "2026-01-15",
+        "priority": "LOW",
+        "assigneeId": "ITE-1001",
+        "resolution": "sample-resolution",
+        "description": "sample-description"
+      },
+      "field": "title",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssue.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "updateIssue: oversized payload → 413",
+      "operationId": "updateIssue",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}",
+      "path": "/issues/xxx",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getLabel.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getLabel: positive (documented example)",
+      "operationId": "getLabel",
+      "method": "GET",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Label"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) labelCode – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "getLabel.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getLabel: missing auth → 401",
+      "operationId": "getLabel",
+      "method": "GET",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getLabel.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "getLabel: wrong scope → 403",
+      "operationId": "getLabel",
+      "method": "GET",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "labels.read",
+        "issues.read",
+        "issues.write",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getLabel.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getLabel: unknown id → 404",
+      "operationId": "getLabel",
+      "method": "GET",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/zzz",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateLabel.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "updateLabel: positive (documented example)",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "active": true,
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Label"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) labelCode – add one to the contract",
+      "mutating": true
+    },
+    {
+      "id": "updateLabel.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "updateLabel: missing auth → 401",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "active": true,
+        "description": "sample-description"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateLabel.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "updateLabel: wrong scope → 403",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "active": true,
+        "description": "sample-description"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "labels.write",
+        "issues.read",
+        "issues.write",
+        "labels.read"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "updateLabel.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "updateLabel: unknown id → 404",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/zzz",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "Sample item",
+        "color": "sample-",
+        "active": true,
+        "description": "sample-description"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": true
+    },
+    {
+      "id": "updateLabel.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "updateLabel: invalid body → 400",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "body": [],
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateLabel.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "updateLabel: over-long string → 400",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "color": "sample-",
+        "active": true,
+        "description": "sample-description"
+      },
+      "field": "name",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateLabel.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "updateLabel: oversized payload → 413",
+      "operationId": "updateLabel",
+      "method": "PATCH",
+      "pathTemplate": "/labels/{labelCode}",
+      "path": "/labels/xxx",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listIssueComments.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "listIssueComments: positive (documented example)",
+      "operationId": "listIssueComments",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/CommentList"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "listIssueComments.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "listIssueComments: missing auth → 401",
+      "operationId": "listIssueComments",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listIssueComments.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "listIssueComments: wrong scope → 403",
+      "operationId": "listIssueComments",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.read",
+        "issues.write",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "listIssueComments.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "listIssueComments: unknown id → 404",
+      "operationId": "listIssueComments",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/zzz/comments",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssueComment.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "createIssueComment: positive (documented example)",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "authorId": "ITE-1001",
+        "visibility": "INTERNAL"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          201
+        ],
+        "schemas": {
+          "201": {
+            "$ref": "#/components/schemas/Comment"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId – add one to the contract",
+      "mutating": true
+    },
+    {
+      "id": "createIssueComment.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "createIssueComment: missing auth → 401",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "authorId": "ITE-1001",
+        "visibility": "INTERNAL"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssueComment.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "createIssueComment: wrong scope → 403",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "authorId": "ITE-1001",
+        "visibility": "INTERNAL"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.write",
+        "issues.read",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "createIssueComment.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "createIssueComment: invalid body → 400",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "body": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssueComment.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "createIssueComment: over-long string → 400",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "authorId": "ITE-1001",
+        "visibility": "INTERNAL"
+      },
+      "field": "body",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "createIssueComment.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "createIssueComment: oversized payload → 413",
+      "operationId": "createIssueComment",
+      "method": "POST",
+      "pathTemplate": "/issues/{issueId}/comments",
+      "path": "/issues/xxx/comments",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getIssueComment.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "getIssueComment: positive (documented example)",
+      "operationId": "getIssueComment",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Comment"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId, commentId – add one to the contract",
+      "mutating": false
+    },
+    {
+      "id": "getIssueComment.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "getIssueComment: missing auth → 401",
+      "operationId": "getIssueComment",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "getIssueComment.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "getIssueComment: wrong scope → 403",
+      "operationId": "getIssueComment",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.read",
+        "issues.write",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "getIssueComment.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "getIssueComment: unknown id → 404",
+      "operationId": "getIssueComment",
+      "method": "GET",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/zzz/comments/zzz",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssueComment.POSITIVE",
+      "kind": "POSITIVE",
+      "category": "FUNCTIONAL",
+      "name": "updateIssueComment: positive (documented example)",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "visibility": "INTERNAL"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          200
+        ],
+        "schemas": {
+          "200": {
+            "$ref": "#/components/schemas/Comment"
+          }
+        }
+      },
+      "skip": "no example for path parameter(s) issueId, commentId – add one to the contract",
+      "mutating": true
+    },
+    {
+      "id": "updateIssueComment.AUTH_MISSING",
+      "kind": "AUTH_MISSING",
+      "category": "SECURITY",
+      "name": "updateIssueComment: missing auth → 401",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "visibility": "INTERNAL"
+      },
+      "auth": "none",
+      "expect": {
+        "status": [
+          401,
+          403
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssueComment.SCOPE_WRONG",
+      "kind": "SCOPE_WRONG",
+      "category": "SECURITY",
+      "name": "updateIssueComment: wrong scope → 403",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "visibility": "INTERNAL"
+      },
+      "auth": "limited",
+      "expect": {
+        "status": [
+          403
+        ],
+        "errorModel": true
+      },
+      "scopes": [
+        "issues.write",
+        "issues.read",
+        "labels.read",
+        "labels.write"
+      ],
+      "mutating": false
+    },
+    {
+      "id": "updateIssueComment.NOT_FOUND",
+      "kind": "NOT_FOUND",
+      "category": "FUNCTIONAL",
+      "name": "updateIssueComment: unknown id → 404",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/zzz/comments/zzz",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "sample-body",
+        "visibility": "INTERNAL"
+      },
+      "auth": "primary",
+      "expect": {
+        "status": [
+          404
+        ],
+        "errorModel": true
+      },
+      "mutating": true
+    },
+    {
+      "id": "updateIssueComment.BODY_INVALID",
+      "kind": "BODY_INVALID",
+      "category": "VALIDATION",
+      "name": "updateIssueComment: invalid body → 400",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "body": [],
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssueComment.STRING_TOO_LONG",
+      "kind": "STRING_TOO_LONG",
+      "category": "VALIDATION",
+      "name": "updateIssueComment: over-long string → 400",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "body": {
+        "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "visibility": "INTERNAL"
+      },
+      "field": "body",
+      "auth": "primary",
+      "expect": {
+        "status": [
+          400
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "updateIssueComment.PAYLOAD_TOO_LARGE",
+      "kind": "PAYLOAD_TOO_LARGE",
+      "category": "VALIDATION",
+      "name": "updateIssueComment: oversized payload → 413",
+      "operationId": "updateIssueComment",
+      "method": "PATCH",
+      "pathTemplate": "/issues/{issueId}/comments/{commentId}",
+      "path": "/issues/xxx/comments/xxx",
+      "query": {},
+      "headers": {},
+      "bodySize": 525312,
+      "auth": "primary",
+      "expect": {
+        "status": [
+          413
+        ],
+        "errorModel": true
+      },
+      "mutating": false
+    },
+    {
+      "id": "listIssues.RATE_LIMIT",
+      "kind": "RATE_LIMIT",
+      "category": "TRAFFIC",
+      "name": "listIssues: rate limit → 429",
+      "operationId": "listIssues",
+      "method": "GET",
+      "pathTemplate": "/issues",
+      "path": "/issues",
+      "query": {},
+      "headers": {},
+      "auth": "primary",
+      "expect": {
+        "status": [
+          429
+        ],
+        "errorModel": true
+      },
+      "mutating": false,
+      "maxCalls": 300
+    }
+  ],
+  "hash": "sha256:7b926530b24caab9aec84e856d15aaffa7120c01f24b1df5b062d2596cddf167"
+}

@@ -1,0 +1,68 @@
+{
+  "name": "issue-management-v1-product",
+  "displayName": "Issue Management API v1",
+  "description": "Issue Management API",
+  "approvalType": "auto",
+  "environments": [
+    "eval"
+  ],
+  "scopes": [
+    "issues.read",
+    "issues.write",
+    "labels.read",
+    "labels.write"
+  ],
+  "attributes": [
+    {
+      "name": "access",
+      "value": "private"
+    },
+    {
+      "name": "consumerType",
+      "value": "EXTERNAL"
+    },
+    {
+      "name": "security.profile",
+      "value": "partner-mtls-oauth"
+    }
+  ],
+  "operationGroup": {
+    "operationConfigType": "proxy",
+    "operationConfigs": [
+      {
+        "apiSource": "issue-management-v1",
+        "operations": [
+          {
+            "resource": "/issues",
+            "methods": [
+              "GET",
+              "POST"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      },
+      {
+        "apiSource": "issue-management-v1",
+        "operations": [
+          {
+            "resource": "/issues/*",
+            "methods": [
+              "GET",
+              "PATCH"
+            ]
+          }
+        ],
+        "quota": {
+          "limit": "1000",
+          "interval": "1",
+          "timeUnit": "day"
+        }
+      }
+    ]
+  }
+}

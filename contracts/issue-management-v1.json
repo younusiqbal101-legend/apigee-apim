@@ -1,0 +1,2195 @@
+{
+  "info": {
+    "title": "Issue Management API",
+    "contact": {
+      "name": "Younus Iqbal",
+      "email": "younusiqbal.tech101@gmail.com"
+    },
+    "version": "1.0.0",
+    "description": "Internal test API for issue management: create, search and update issues, discuss them in comments, and maintain the labels used to categorise them. Used by service desk, operations and engineering tools inside the organisation.",
+    "x-api-metadata": {
+      "domain": "mangement",
+      "apiName": "issue-management",
+      "buildMode": "STANDARD",
+      "ownerTeam": "issue-management",
+      "consumerType": "EXTERNAL",
+      "dataClassification": "CONFIDENTIAL"
+    }
+  },
+  "tags": [
+    {
+      "name": "issues",
+      "description": "Issues (incidents, defects, requests)"
+    },
+    {
+      "name": "comments",
+      "description": "Comments on an issue"
+    },
+    {
+      "name": "labels",
+      "description": "Labels used to categorise issues"
+    }
+  ],
+  "paths": {
+    "/issues": {
+      "get": {
+        "tags": [
+          "issues"
+        ],
+        "summary": "List issues",
+        "security": [
+          {
+            "oauth2": [
+              "issues.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "type": "INCIDENT",
+                      "title": "sample-title",
+                      "labels": [
+                        "sample-labels"
+                      ],
+                      "status": "OPEN",
+                      "dueDate": "2026-01-15",
+                      "issueId": "ITE-1001",
+                      "priority": "LOW",
+                      "createdAt": "2026-01-15T10:00:00Z",
+                      "updatedAt": "2026-01-15T10:00:00Z",
+                      "assigneeId": "ITE-1001",
+                      "reporterId": "ITE-1001",
+                      "resolution": "sample-resolution",
+                      "resolvedAt": "2026-01-15T10:00:00Z",
+                      "description": "sample-description",
+                      "commentCount": 0
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Page of issues"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            },
+            "required": false,
+            "description": "Maximum number of items to return."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            },
+            "required": false,
+            "description": "Number of items to skip."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "$ref": "#/components/schemas/IssueStatu"
+            },
+            "required": false,
+            "description": "Filter by issue status."
+          },
+          {
+            "in": "query",
+            "name": "priority",
+            "schema": {
+              "$ref": "#/components/schemas/IssuePriority"
+            },
+            "required": false,
+            "description": "Filter by priority."
+          },
+          {
+            "in": "query",
+            "name": "assigneeId",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "description": "Filter by assigned user."
+          },
+          {
+            "in": "query",
+            "name": "label",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "description": "Filter by label code."
+          },
+          {
+            "in": "query",
+            "name": "createdFrom",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "description": "Only issues created on or after this date-time."
+          },
+          {
+            "in": "query",
+            "name": "createdTo",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "description": "Only issues created before this date-time."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns a paginated list of issues, filtered by status, priority, assignee, label or creation date.",
+        "operationId": "listIssues",
+        "x-target-payload": {
+          "total": "total",
+          "response": "items[]"
+        },
+        "x-target-operation": {
+          "path": "/issues",
+          "method": "GET",
+          "operationId": "listIssues"
+        }
+      },
+      "post": {
+        "tags": [
+          "issues"
+        ],
+        "summary": "Create an issue",
+        "security": [
+          {
+            "oauth2": [
+              "issues.write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issue"
+                },
+                "example": {
+                  "type": "INCIDENT",
+                  "title": "sample-title",
+                  "labels": [
+                    "sample-labels"
+                  ],
+                  "status": "OPEN",
+                  "dueDate": "2026-01-15",
+                  "issueId": "ITE-1001",
+                  "priority": "LOW",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "assigneeId": "ITE-1001",
+                  "reporterId": "ITE-1001",
+                  "resolution": "sample-resolution",
+                  "resolvedAt": "2026-01-15T10:00:00Z",
+                  "description": "sample-description",
+                  "commentCount": 0
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "description": "URL of the created issue"
+              },
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Issue created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "description": "Unique key per request so that a retried request is not processed twice."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Creates an issue. Retries with the same Idempotency-Key return the original issue instead of creating a duplicate.",
+        "operationId": "createIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCreate"
+              },
+              "example": {
+                "type": "INCIDENT",
+                "title": "sample-title",
+                "labels": [
+                  "sample-labels"
+                ],
+                "dueDate": "2026-01-15",
+                "priority": "LOW",
+                "assigneeId": "ITE-1001",
+                "reporterId": "ITE-1001",
+                "description": "sample-description"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/issues",
+          "method": "POST",
+          "operationId": "createIssue"
+        }
+      }
+    },
+    "/labels": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "List labels",
+        "security": [
+          {
+            "oauth2": [
+              "labels.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "name": "Sample item",
+                      "color": "sample-",
+                      "active": true,
+                      "createdAt": "2026-01-15T10:00:00Z",
+                      "labelCode": "sample-label-code",
+                      "description": "sample-description"
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Page of labels"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            },
+            "required": false,
+            "description": "Maximum number of items to return."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            },
+            "required": false,
+            "description": "Number of items to skip."
+          },
+          {
+            "in": "query",
+            "name": "active",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false,
+            "description": "Only active (true) or only inactive (false) labels."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns the labels that can be put on issues, optionally only active ones.",
+        "operationId": "listLabels",
+        "x-target-payload": {
+          "total": "total",
+          "response": "items[]"
+        },
+        "x-target-operation": {
+          "path": "/labels",
+          "method": "GET",
+          "operationId": "listLabels"
+        }
+      },
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Create a label",
+        "security": [
+          {
+            "oauth2": [
+              "labels.write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Label"
+                },
+                "example": {
+                  "name": "Sample item",
+                  "color": "sample-",
+                  "active": true,
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "labelCode": "sample-label-code",
+                  "description": "sample-description"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "description": "URL of the created label"
+              },
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Label created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "description": "Unique key per request so that a retried request is not processed twice."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Creates a label. Label codes are unique; a duplicate code returns 409.",
+        "operationId": "createLabel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelCreate"
+              },
+              "example": {
+                "name": "Sample item",
+                "color": "sample-",
+                "labelCode": "sample-label-code",
+                "description": "sample-description"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/labels",
+          "method": "POST",
+          "operationId": "createLabel"
+        }
+      }
+    },
+    "/issues/{issueId}": {
+      "get": {
+        "tags": [
+          "issues"
+        ],
+        "summary": "Get an issue",
+        "security": [
+          {
+            "oauth2": [
+              "issues.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issue"
+                },
+                "example": {
+                  "type": "INCIDENT",
+                  "title": "sample-title",
+                  "labels": [
+                    "sample-labels"
+                  ],
+                  "status": "OPEN",
+                  "dueDate": "2026-01-15",
+                  "issueId": "ITE-1001",
+                  "priority": "LOW",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "assigneeId": "ITE-1001",
+                  "reporterId": "ITE-1001",
+                  "resolution": "sample-resolution",
+                  "resolvedAt": "2026-01-15T10:00:00Z",
+                  "description": "sample-description",
+                  "commentCount": 0
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Issue"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns an issue with its status, priority, assignee, labels and resolution.",
+        "operationId": "getIssue",
+        "x-target-operation": {
+          "path": "/issues/{issueId}",
+          "method": "GET",
+          "operationId": "getIssue"
+        }
+      },
+      "patch": {
+        "tags": [
+          "issues"
+        ],
+        "summary": "Update an issue",
+        "security": [
+          {
+            "oauth2": [
+              "issues.write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issue"
+                },
+                "example": {
+                  "type": "INCIDENT",
+                  "title": "sample-title",
+                  "labels": [
+                    "sample-labels"
+                  ],
+                  "status": "OPEN",
+                  "dueDate": "2026-01-15",
+                  "issueId": "ITE-1001",
+                  "priority": "LOW",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "assigneeId": "ITE-1001",
+                  "reporterId": "ITE-1001",
+                  "resolution": "sample-resolution",
+                  "resolvedAt": "2026-01-15T10:00:00Z",
+                  "description": "sample-description",
+                  "commentCount": 0
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Updated issue"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Partially updates an issue, for example to assign it, change priority or status, add labels or record the resolution. Only supplied fields change. Closed issues cannot be changed.",
+        "operationId": "updateIssue",
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueUpdate"
+              },
+              "example": {
+                "title": "sample-title",
+                "labels": [
+                  "sample-labels"
+                ],
+                "status": "OPEN",
+                "dueDate": "2026-01-15",
+                "priority": "LOW",
+                "assigneeId": "ITE-1001",
+                "resolution": "sample-resolution",
+                "description": "sample-description"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/issues/{issueId}",
+          "method": "PATCH",
+          "operationId": "updateIssue"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "issueId",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Issue identifier."
+        }
+      ]
+    },
+    "/labels/{labelCode}": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Get a label",
+        "security": [
+          {
+            "oauth2": [
+              "labels.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Label"
+                },
+                "example": {
+                  "name": "Sample item",
+                  "color": "sample-",
+                  "active": true,
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "labelCode": "sample-label-code",
+                  "description": "sample-description"
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Label"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns one label.",
+        "operationId": "getLabel",
+        "x-target-operation": {
+          "path": "/labels/{labelCode}",
+          "method": "GET",
+          "operationId": "getLabel"
+        }
+      },
+      "patch": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Update a label",
+        "security": [
+          {
+            "oauth2": [
+              "labels.write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Label"
+                },
+                "example": {
+                  "name": "Sample item",
+                  "color": "sample-",
+                  "active": true,
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "labelCode": "sample-label-code",
+                  "description": "sample-description"
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Updated label"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Updates the name, description or colour of a label, or deactivates it. The label code cannot change. Deactivated labels stay on existing issues but cannot be added to new ones.",
+        "operationId": "updateLabel",
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelUpdate"
+              },
+              "example": {
+                "name": "Sample item",
+                "color": "sample-",
+                "active": true,
+                "description": "sample-description"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/labels/{labelCode}",
+          "method": "PATCH",
+          "operationId": "updateLabel"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "labelCode",
+          "schema": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "required": true,
+          "description": "Label code."
+        }
+      ]
+    },
+    "/issues/{issueId}/comments": {
+      "get": {
+        "tags": [
+          "comments"
+        ],
+        "summary": "List comments of an issue",
+        "security": [
+          {
+            "oauth2": [
+              "issues.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "body": "sample-body",
+                      "edited": true,
+                      "issueId": "ITE-1001",
+                      "authorId": "ITE-1001",
+                      "commentId": "ITE-1001",
+                      "createdAt": "2026-01-15T10:00:00Z",
+                      "updatedAt": "2026-01-15T10:00:00Z",
+                      "visibility": "INTERNAL"
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Page of comments"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            },
+            "required": false,
+            "description": "Maximum number of items to return."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            },
+            "required": false,
+            "description": "Number of items to skip."
+          },
+          {
+            "in": "query",
+            "name": "visibility",
+            "schema": {
+              "$ref": "#/components/schemas/CommentVisibility"
+            },
+            "required": false,
+            "description": "Filter by visibility."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns the comments of an issue, oldest first.",
+        "operationId": "listIssueComments",
+        "x-target-payload": {
+          "total": "total",
+          "response": "items[]"
+        },
+        "x-target-operation": {
+          "path": "/issues/{issueId}/comments",
+          "method": "GET",
+          "operationId": "listIssueComments"
+        }
+      },
+      "post": {
+        "tags": [
+          "comments"
+        ],
+        "summary": "Add a comment",
+        "security": [
+          {
+            "oauth2": [
+              "issues.write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                },
+                "example": {
+                  "body": "sample-body",
+                  "edited": true,
+                  "issueId": "ITE-1001",
+                  "authorId": "ITE-1001",
+                  "commentId": "ITE-1001",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "visibility": "INTERNAL"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "description": "URL of the created comment"
+              },
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Comment added"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "description": "Unique key per request so that a retried request is not processed twice."
+          },
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Adds a comment to an issue. Closed issues do not accept new comments.",
+        "operationId": "createIssueComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreate"
+              },
+              "example": {
+                "body": "sample-body",
+                "authorId": "ITE-1001",
+                "visibility": "INTERNAL"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/issues/{issueId}/comments",
+          "method": "POST",
+          "operationId": "createIssueComment"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "issueId",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Issue identifier."
+        }
+      ]
+    },
+    "/issues/{issueId}/comments/{commentId}": {
+      "get": {
+        "tags": [
+          "comments"
+        ],
+        "summary": "Get a comment",
+        "security": [
+          {
+            "oauth2": [
+              "issues.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                },
+                "example": {
+                  "body": "sample-body",
+                  "edited": true,
+                  "issueId": "ITE-1001",
+                  "authorId": "ITE-1001",
+                  "commentId": "ITE-1001",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "visibility": "INTERNAL"
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Comment"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Returns one comment of an issue.",
+        "operationId": "getIssueComment",
+        "x-target-operation": {
+          "path": "/issues/{issueId}/comments/{commentId}",
+          "method": "GET",
+          "operationId": "getIssueComment"
+        }
+      },
+      "patch": {
+        "tags": [
+          "comments"
+        ],
+        "summary": "Edit a comment",
+        "security": [
+          {
+            "oauth2": [
+              "issues.write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                },
+                "example": {
+                  "body": "sample-body",
+                  "edited": true,
+                  "issueId": "ITE-1001",
+                  "authorId": "ITE-1001",
+                  "commentId": "ITE-1001",
+                  "createdAt": "2026-01-15T10:00:00Z",
+                  "updatedAt": "2026-01-15T10:00:00Z",
+                  "visibility": "INTERNAL"
+                }
+              }
+            },
+            "headers": {
+              "X-APIMsgRefId": {
+                "$ref": "#/components/headers/XAPIMsgRefId"
+              },
+              "X-Client-Identifier": {
+                "$ref": "#/components/headers/XClientIdentifier"
+              },
+              "X-Client-CorrelationId": {
+                "$ref": "#/components/headers/XClientCorrelationId"
+              }
+            },
+            "description": "Updated comment"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/clientIdentifier"
+          },
+          {
+            "$ref": "#/components/parameters/clientCorrelationId"
+          }
+        ],
+        "description": "Edits the text or visibility of a comment. Only the author can edit, and only within 24 hours of creating it.",
+        "operationId": "updateIssueComment",
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentUpdate"
+              },
+              "example": {
+                "body": "sample-body",
+                "visibility": "INTERNAL"
+              }
+            }
+          },
+          "required": true
+        },
+        "x-target-operation": {
+          "path": "/issues/{issueId}/comments/{commentId}",
+          "method": "PATCH",
+          "operationId": "updateIssueComment"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "issueId",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Issue identifier."
+        },
+        {
+          "in": "path",
+          "name": "commentId",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "required": true,
+          "description": "Comment identifier."
+        }
+      ]
+    }
+  },
+  "openapi": "3.0.3",
+  "servers": [
+    {
+      "url": "https://api.company.com/issue-management/v1",
+      "description": "API gateway (Apigee X)"
+    }
+  ],
+  "security": [
+    {
+      "oauth2": [
+        "issues.read"
+      ]
+    }
+  ],
+  "x-backend": {
+    "host": "api.company.com",
+    "name": "issue-management-backend",
+    "port": 443,
+    "basePath": "/issue-management/v1",
+    "protocol": "https"
+  },
+  "components": {
+    "headers": {
+      "XAPIMsgRefId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XAPIMsgRefId",
+        "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+      },
+      "XClientIdentifier": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientIdentifier",
+        "description": "The X-Client-Identifier of the request (left out when the request had none)."
+      },
+      "XClientCorrelationId": {
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/headers/XClientCorrelationId",
+        "description": "The X-Client-CorrelationId of the request (left out when the request had none)."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "APIMsgRefId",
+          "timestamp"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Error code."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Short reason in capitals, for example NOT_FOUND."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Text that explains the error."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the error (UTC)."
+          },
+          "APIMsgRefId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Reference of this call given by the API gateway. Quote it when you contact support."
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/schemas/Error",
+        "description": "Standard error object of every 4xx and 5xx response."
+      },
+      "Issue": {
+        "type": "object",
+        "required": [
+          "issueId",
+          "title",
+          "type",
+          "status",
+          "priority",
+          "reporterId",
+          "createdAt"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/IssueType"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatu"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "issueId": {
+            "type": "string",
+            "readOnly": true,
+            "maxLength": 32
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "reporterId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "commentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          }
+        }
+      },
+      "Label": {
+        "type": "object",
+        "required": [
+          "labelCode",
+          "name",
+          "active",
+          "createdAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 7
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "labelCode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "required": [
+          "commentId",
+          "issueId",
+          "authorId",
+          "body",
+          "visibility",
+          "createdAt"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "edited": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "issueId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "commentId": {
+            "type": "string",
+            "readOnly": true,
+            "maxLength": 32
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        }
+      },
+      "IssueList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueType": {
+        "enum": [
+          "INCIDENT",
+          "DEFECT",
+          "SERVICE_REQUEST",
+          "CHANGE",
+          "TASK"
+        ],
+        "type": "string"
+      },
+      "LabelCode": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "maxItems": 20
+      },
+      "LabelList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Label"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueStatu": {
+        "enum": [
+          "OPEN",
+          "IN_PROGRESS",
+          "ON_HOLD",
+          "RESOLVED",
+          "CLOSED"
+        ],
+        "type": "string"
+      },
+      "CommentList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of items that match the request"
+          }
+        }
+      },
+      "IssueCreate": {
+        "type": "object",
+        "required": [
+          "title",
+          "type",
+          "priority",
+          "reporterId"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/IssueType"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "User id of the assignee"
+          },
+          "reporterId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "User id of the reporter"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      },
+      "IssueUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelCode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatu"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "assigneeId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Required when status becomes RESOLVED"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "LabelCreate": {
+        "type": "object",
+        "required": [
+          "labelCode",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "maxLength": 7,
+            "description": "Hex colour, e.g. #1F4FBF"
+          },
+          "labelCode": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "maxLength": 40,
+            "description": "Lower-case code, unique"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "LabelUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "maxLength": 7
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "CommentCreate": {
+        "type": "object",
+        "required": [
+          "authorId",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        }
+      },
+      "CommentUpdate": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        },
+        "description": "Fields that can be changed. Only supplied fields are updated."
+      },
+      "IssuePriority": {
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ],
+        "type": "string"
+      },
+      "CommentVisibility": {
+        "enum": [
+          "INTERNAL",
+          "PUBLIC"
+        ],
+        "type": "string"
+      }
+    },
+    "responses": {
+      "Conflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Conflict",
+        "description": "Conflict with the current state of the resource"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/NotFound",
+        "description": "Resource not found"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Forbidden",
+        "description": "Not allowed (scope, permission or certificate)"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/BadRequest",
+        "description": "Invalid request"
+      },
+      "ServerError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/ServerError",
+        "description": "Unexpected error"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/Unauthorized",
+        "description": "Missing or invalid credentials"
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/TooManyRequests",
+        "description": "Rate limit exceeded"
+      },
+      "UnprocessableEntity": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-APIMsgRefId": {
+            "$ref": "#/components/headers/XAPIMsgRefId"
+          },
+          "X-Client-Identifier": {
+            "$ref": "#/components/headers/XClientIdentifier"
+          },
+          "X-Client-CorrelationId": {
+            "$ref": "#/components/headers/XClientCorrelationId"
+          }
+        },
+        "x-standard": "api-standards/v1/common.yaml#/components/responses/UnprocessableEntity",
+        "description": "Business rule violation"
+      }
+    },
+    "parameters": {
+      "clientIdentifier": {
+        "in": "header",
+        "name": "X-Client-Identifier",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "mobile-app",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientIdentifier",
+        "description": "Identifies the calling application or channel, e.g. mobile-app. Returned unchanged in the response."
+      },
+      "clientCorrelationId": {
+        "in": "header",
+        "name": "X-Client-CorrelationId",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "maxLength": 64
+        },
+        "example": "7f3a1c52-0b9e-4d1f-8a57-2c6e9d40b311",
+        "required": false,
+        "x-standard": "api-standards/v1/common.yaml#/components/parameters/clientCorrelationId",
+        "description": "The consumer's own id of this call. Returned unchanged in the response, so the consumer can match the two."
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "issues.read": "Read issues",
+              "labels.read": "Read labels",
+              "issues.write": "Create and change issues",
+              "labels.write": "Create and change labels"
+            },
+            "tokenUrl": "https://api.company.com/oauth/v1/token"
+          }
+        },
+        "description": "OAuth 2.0 client credentials over mutual TLS. Access tokens are bound to the client certificate."
+      }
+    }
+  },
+  "x-generation": {
+    "jobId": "8e69358f-8737-44c3-a36c-42c190187336",
+    "analyzer": "heuristic",
+    "sourceRefs": [],
+    "generatedAt": "2026-12-31T06:43:19.814Z",
+    "generatedBy": "api-developer-portal/yaml-generator",
+    "sourceDocuments": [
+      "issue-management-api-v1.yaml"
+    ],
+    "integrationPoint": "Issue Management API",
+    "targetSpecification": {
+      "format": "OpenAPI 3.0",
+      "version": "1.0.0",
+      "fileName": "issue-management-api-v1.yaml",
+      "resources": 12
+    },
+    "securityReviewRequired": true
+  },
+  "x-mtls-required": true
+}

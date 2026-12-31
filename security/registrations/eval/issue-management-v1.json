@@ -1,0 +1,35 @@
+{
+  "schema": "apim-security v1",
+  "environment": "eval",
+  "kvm": "security-profiles",
+  "prune": false,
+  "entries": [
+    {
+      "key": "P.issue-management-v1",
+      "value": {
+        "schema": "apim-security v1",
+        "profile": "partner-mtls-oauth",
+        "version": 1,
+        "mechanism": "OAUTH2_CC",
+        "mtls": true,
+        "certBinding": true,
+        "cors": false,
+        "scopes": [
+          "issues.read",
+          "issues.write",
+          "labels.read",
+          "labels.write"
+        ],
+        "threat": {
+          "json": true,
+          "xml": true,
+          "regex": true,
+          "maxPayloadBytes": 524288
+        }
+      }
+    }
+  ],
+  "generated": {
+    "by": "API Developer Portal (development request)"
+  }
+}
