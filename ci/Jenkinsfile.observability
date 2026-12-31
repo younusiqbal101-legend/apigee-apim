@@ -1,6 +1,6 @@
 // Observability pipeline (F5, run by the API Developer Portal for non-production environments).
-// Job name: apigee-observability-platform (one job for the whole platform; production: apigee-observability-platform-prod,
-// any branch to a non-prod environment: apigee-observability-platform-branch, both Jenkinsfile.release-*).
+// Job name: apigee-observability-platform (one job for the whole platform; production: release-prod/apigee-observability-platform,
+// any branch to a non-prod environment: release-nonprod/apigee-observability-platform, both Jenkinsfile.release-*).
 // Reads observability/ from the latest commit of BRANCH and applies it to APIGEE_ENV (ci/scripts/apigee-deploy.sh,
 // kind "observability"): data collectors, IP hash salt (Secret Manager -> KVM), Cloud Trace sampling, log-based metrics,
 // alert policies, per-proxy dashboards and the flow hooks (attach / detach / leave).
@@ -23,7 +23,7 @@ pipeline {
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (!target) error 'APIGEE_ENV is required'
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error 'Production is applied only by apigee-observability-platform-prod from the default branch'
+            error 'Production is applied only by release-prod/apigee-observability-platform from the default branch'
           }
           currentBuild.description = "observability ${params.OBS_SCOPE ?: 'all'} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
         }

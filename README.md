@@ -12,7 +12,7 @@ ci/                      Jenkinsfile.proxy | .sharedflow | .targetserver | .kvm 
                          Jenkinsfile.config  (F7: apigee-config-platform – check an environment's configuration or apply named items; non-prod)
                          Jenkinsfile.release-prod | .release-branch   (manual release jobs)
                          Jenkinsfile.promote  (F8: apigee-promote-platform – deploy an existing revision to the next non-prod environment)
-                         Jenkinsfile.rollback (F8: apigee-rollback-platform, and apigee-rollback-platform-prod with approval + CHANGE_TICKET)
+                         Jenkinsfile.rollback (F8: apigee-rollback-platform, and release-prod/apigee-rollback-platform with approval + CHANGE_TICKET)
                          quality-gates.json   (F8: gate settings, published by the portal – Releases → Release policy; F2: securityBaseline)
                          Jenkinsfile.security (F2: apigee-security-platform – apply a security file to the security-profiles KVM; non-prod)
                          Jenkinsfile.datagov  (F3: apigee-datagov-platform – apply a data file: debug mask + data-governance KVM; non-prod)
@@ -88,8 +88,8 @@ For every artifact the portal also creates two jobs that only run when someone s
 
 | Job | Branch | Target |
 |---|---|---|
-| `apigee-<kind>-<name>-prod` | the repository **default branch** only (checked at run time) | production (`APIGEE_PROD_ENV` global property), after an approval step |
-| `apigee-<kind>-<name>-branch` | any branch, picked when the build starts | any non-production environment (never production) |
+| `release-prod/apigee-<kind>-<name>` | the repository **default branch** only (checked at run time) | production (`APIGEE_PROD_ENV` global property), after an approval step |
+| `release-nonprod/apigee-<kind>-<name>` | any branch, picked when the build starts | any non-production environment (never production) |
 
 Each run checks out the **latest commit** of the branch into a clean workspace and deploys the files as they are now,
 so edited and newly added files are always included. Files the portal creates for other environments contain
@@ -98,7 +98,7 @@ ones and, with `PRUNE_ENTRIES` ticked, delete entries that are no longer in the 
 
 ## Golden pipeline, promotion and rollback (F8)
 
-Every proxy and shared flow build – the dev job, `-branch` and `-prod` – runs `ci/scripts/quality-gates.js` before the import:
+Every proxy and shared flow build – the dev job, `release-nonprod` and `release-prod` – runs `ci/scripts/quality-gates.js` before the import:
 spec present, apigeelint (blocks), secret scan, unit tests in `tests/unit/<artifact>/`, Spectral, breaking changes (F10, below)
 (settings in `ci/quality-gates.json`).
 A failed gate stops the build before anything is deployed. Target server, KVM and property set jobs secret-scan their file first.
@@ -117,9 +117,9 @@ reads it; do not edit it.
 |---|---|
 | `apigee-promote-platform` | run by the portal after the approvals: deploys an **existing** revision to the next non-production environment (never production) |
 | `apigee-rollback-platform` | run by the portal: deploys an earlier revision in a non-production environment |
-| `apigee-rollback-platform-prod` | started by a person: production rollback with approval and a required `CHANGE_TICKET` |
+| `release-prod/apigee-rollback-platform` | started by a person: production rollback with approval and a required `CHANGE_TICKET` |
 
-Production promotions use the normal `apigee-<kind>-<name>-prod` job; the portal compares its bundle hash with the tested release.
+Production promotions use the normal `release-prod/apigee-<kind>-<name>` job; the portal compares its bundle hash with the tested release.
 
 ## Configuration management (environment KVM entries)
 
@@ -127,7 +127,7 @@ Production promotions use the normal `apigee-<kind>-<name>-prod` job; the portal
 second person approved each change: other keys of a file stay as they are, secrets are only `valueFrom.secretManager`
 references, and the entry `config.maskedKeys` lists the secret keys (read by `sf-config-lookup-v1`). Do not edit these entries
 by hand – change them in the portal. The portal deploys them with `apigee-config-platform` (branch `portal/kvm-config-<env>`);
-production through `apigee-kvm-<kvm>-prod` after the merge. Proxies read a value with a FlowCallout to `sf-config-lookup-v1`;
+production through `release-prod/apigee-kvm-<kvm>` after the merge. Proxies read a value with a FlowCallout to `sf-config-lookup-v1`;
 `ci/scripts/config-check.js` checks before a release that the keys they read exist in the target environment.
 Deploy `sf-config-lookup-v1` after `sf-error-handler-v1` (it raises through it).
 
@@ -136,7 +136,7 @@ Deploy `sf-config-lookup-v1` after `sf-error-handler-v1` (it raises through it).
 The `sqli-protection` KVM is written by the portal only (Security → SQL Injection), after a second person approved each change:
 
 - `kvms/<env>/sqli-protection.json` – all approved patterns, the general settings and the settings of every API of the environment.
-  Deployed with `apigee-config-platform` (branch `portal/sqli-<env>`); production through `apigee-kvm-sqli-protection-prod` after the merge.
+  Deployed with `apigee-config-platform` (branch `portal/sqli-<env>`); production through `release-prod/apigee-kvm-sqli-protection` after the merge.
 - `kvms/<dev>/framework/<proxy>/sqli-protection.json` – the entry of one API, written by its development request (dev only).
 
 Deploy `sf-sqli-protection-v1` after `sf-error-handler-v1` (it raises through it). Until the KVM exists in an environment, the
@@ -148,7 +148,7 @@ shared flow uses its built-in patterns and default settings.
 key = proxy name). The portal writes the same file for every environment; change it with a development request, not by hand.
 
 - dev: `apigee-kvm-target-responses`, run by the provisioning.
-- production and other release environments: `apigee-kvm-target-responses-prod` / `-branch`, before the proxy's job. A KVM release job
+- production and other release environments: `release-prod/apigee-kvm-target-responses` / `release-nonprod`, before the proxy's job. A KVM release job
   applies `kvms/<env>/<kvm>.json` and the files of all APIs under `kvms/<env>/framework/*/<kvm>.json`; the first wins when both hold
   a key, and files that still contain `CHANGE-ME` are skipped.
 
@@ -201,7 +201,7 @@ and answers `503 AUTH.BASELINE_NOT_APPLIED` until the baseline runs and its `P.<
 | Job | What it does |
 |---|---|
 | `apigee-security-platform` | run by the portal: applies `SEC_FILE` (`security/environments/<env>.json` or `security/registrations/<env>/<proxy>.json`) to the KVM; never production |
-| `apigee-security-platform-prod` | started by a person after the portal's PR is merged: applies `security/environments/prod.json` (the default) |
+| `release-prod/apigee-security-platform` | started by a person after the portal's PR is merged: applies `security/environments/prod.json` (the default) |
 
 The `security` quality gate (setting `securityBaseline` in `ci/quality-gates.json`: off / warn / block) reports a profile proxy with its
 own authentication policy and a proxy without any authentication; approved exceptions are read from `security/exceptions.json`.
@@ -211,7 +211,7 @@ own authentication policy and a proxy without any authentication; approved excep
 | Job | What it does |
 |---|---|
 | `apigee-datagov-platform` | run by the portal: applies `DATA_FILE` (`data/environments/<env>.json` replaces the environment's debug mask and prunes `A.*` keys; `data/registrations/<env>/<proxy>.json` adds to the live mask); never production |
-| `apigee-datagov-platform-prod` | started by a person after the portal's PR is merged: applies `data/environments/prod.json` |
+| `release-prod/apigee-datagov-platform` | started by a person after the portal's PR is merged: applies `data/environments/prod.json` |
 
 `sf-logging-v1` reads `A.<proxy>` from the `data-governance` KVM and writes `dataClass` into every log entry (continueOnError – a missing
 key gives `null`). OPS routes entries per class to Cloud Logging buckets with the retention in `data/logging/retention.json`.

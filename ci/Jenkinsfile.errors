@@ -2,7 +2,7 @@
 // Job name: apigee-errors-<set>, e.g. apigee-errors-proxy-orders-v1, apigee-errors-task-apim-1234, apigee-errors-tag-payments,
 //           apigee-errors-system-payments, apigee-errors-codes-<hash>, apigee-errors-all (full export)
 // Reads errors/sets/<set>.json from the latest commit of BRANCH and writes the entries into the environment KVM
-// (see ci/scripts/apigee-deploy.sh, kind "errors"). Production uses apigee-errors-<set>-prod (Jenkinsfile.release-prod).
+// (see ci/scripts/apigee-deploy.sh, kind "errors"). Production uses release-prod/apigee-errors-<set> (Jenkinsfile.release-prod).
 // Parameters: BRANCH, APIGEE_ENV, APIGEE_ORG, ARTIFACT_NAME (= set name)
 pipeline {
   agent { label 'apigee' }
@@ -19,7 +19,7 @@ pipeline {
           def prodEnv = env.APIGEE_PROD_ENV?.trim()
           if (!target) error 'APIGEE_ENV is required'
           if (target.toLowerCase() in ['prod', 'production', 'prd'] || (prodEnv && target == prodEnv)) {
-            error "Production is deployed only by apigee-errors-${params.ARTIFACT_NAME}-prod from the default branch"
+            error "Production is deployed only by release-prod/apigee-errors-${params.ARTIFACT_NAME} from the default branch"
           }
           currentBuild.description = "errors ${params.ARTIFACT_NAME} -> ${target} @ ${env.DEPLOY_COMMIT.take(8)}"
         }
